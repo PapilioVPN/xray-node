@@ -6,7 +6,7 @@ An independent Linux daemon for starting, observing and stopping one configured
 Xray process. The management API uses a private Unix socket. It does not need
 the main Node and does not carry proxy traffic.
 
-Build with Go 1.26.11 or newer. Supply a trusted standalone Xray v26.11.9
+Build with Go 1.27.4 or newer. Supply a trusted standalone Xray v26.11.9
 binary and its native configuration. Set the three paths below to absolute
 paths. The socket directory must be owned by the daemon user and have mode 0700.
 
@@ -29,6 +29,9 @@ curl --unix-socket /path/to/private-runtime/api.sock \
 
 Use [check-config](docs/check-config.md) to check one or more local native
 configuration files without applying them.
+
+Optionally [read native backend statistics](docs/backend-stats.md) from the
+managed Xray process over its private API socket.
 
 See the [lifecycle contract](docs/lifecycle.md) for Stop, error handling and
 local verification. The `xray-node-bridge` Go client

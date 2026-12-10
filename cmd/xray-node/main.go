@@ -16,9 +16,10 @@ import (
 
 	"github.com/PapilioVPN/xray-node/internal/httpapi"
 	"github.com/PapilioVPN/xray-node/internal/lifecycle"
+	"github.com/PapilioVPN/xray-node/internal/stats"
 )
 
-const version = "0.1.0-alpha.3"
+const version = "0.1.0-alpha.4"
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -42,6 +43,7 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) int {
 	binary := flags.String("xray", "", "absolute path to the Xray executable")
 	config := flags.String("config", "", "absolute path to the Xray configuration")
 	socket := flags.String("socket", "", "absolute management socket path in a private directory")
+	apiSocket := flags.String("api-socket", "", "optional private Unix socket for native Xray runtime stats")
 	engineVersion := flags.String("engine-version", "26.11.9", "required native Xray version")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -60,14 +62,14 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) int {
 		return 0
 	}
 	cfg := lifecycle.Config{ID: *id, Binary: *binary, ConfigFile: *config, EngineVersion: *engineVersion, StopGrace: 2 * time.Second}
-	if err := serve(ctx, cfg, *socket); err != nil {
+	if err := serve(ctx, cfg, *socket, *apiSocket); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
 	return 0
 }
 
-func serve(ctx context.Context, cfg lifecycle.Config, path string) error {
+func serve(ctx context.Context, cfg lifecycle.Config, path, apiSocket string) error {
 	if err := privateSocketPath(path); err != nil {
 		return err
 	}
@@ -75,6 +77,21 @@ func serve(ctx context.Context, cfg lifecycle.Config, path string) error {
 	if err != nil {
 		return err
 	}
+	var backend *stats.Client
+	if apiSocket != "" {
+		if filepath.Clean(apiSocket) == filepath.Clean(path) {
+			return errors.New("management and native API sockets must be different")
+		}
+		if err := privateSocketPath(apiSocket); err != nil {
+			return fmt.Errorf("native API socket: %w", err)
+		}
+		backend, err = stats.Open(apiSocket, instance)
+		if err != nil {
+			return err
+		}
+		defer backend.Close()
+	}
+
 	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
 	if err != nil {
 		return err
@@ -82,7 +99,7 @@ func serve(ctx context.Context, cfg lifecycle.Config, path string) error {
 	defer listener.Close()
 
 	srv := &http.Server{
-		Handler: httpapi.NewHandler(instance), ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 3 * time.Second,
+		Handler: httpapi.NewHandler(instance, backend), ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 3 * time.Second,
 		WriteTimeout: 6 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 8192,
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}

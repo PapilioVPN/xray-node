@@ -8,9 +8,10 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/xray-node/internal/lifecycle"
+	"github.com/PapilioVPN/xray-node/internal/stats"
 )
 
-func NewHandler(instance *lifecycle.Instance) http.Handler {
+func NewHandler(instance *lifecycle.Instance, backend *stats.Client) http.Handler {
 	id := instance.ID()
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/instances/{id}", handle(id, func(*http.Request) (lifecycle.Status, error) {
@@ -22,10 +23,11 @@ func NewHandler(instance *lifecycle.Instance) http.Handler {
 	mux.HandleFunc("DELETE /v1/instances/{id}/executions/{execution}", handle(id, func(r *http.Request) (lifecycle.Status, error) {
 		return instance.Stop(r.Context(), r.PathValue("execution"))
 	}))
+	mux.HandleFunc("GET /v1/instances/{id}/backend-stats", instanceRoute(id, backendStats(backend)))
 	return mux
 }
 
-func handle(instanceID string, operation func(*http.Request) (lifecycle.Status, error)) http.HandlerFunc {
+func instanceRoute(instanceID string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
@@ -38,6 +40,12 @@ func handle(instanceID string, operation func(*http.Request) (lifecycle.Status, 
 			return
 		}
 
+		next(w, r)
+	}
+}
+
+func handle(instanceID string, operation func(*http.Request) (lifecycle.Status, error)) http.HandlerFunc {
+	return instanceRoute(instanceID, func(w http.ResponseWriter, r *http.Request) {
 		status, err := operation(r)
 		switch {
 		case err == nil:
@@ -57,7 +65,7 @@ func handle(instanceID string, operation func(*http.Request) (lifecycle.Status, 
 		default:
 			writeError(w, http.StatusInternalServerError, "start_failed")
 		}
-	}
+	})
 }
 
 type statusResponse struct {
