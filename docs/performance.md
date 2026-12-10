@@ -53,3 +53,41 @@ reuse their HTTP connections, and alternate reads of PasarGuard's
 Measure the entire request and decode only after receiving the body. For
 native connection counts, trace the daemon with
 `strace -f -e trace=connect,getsockopt,execve` separately from timing.
+
+## Traffic counter selection and projection
+
+Start with PasarGuard's six named/group `QueryStats` patterns and its native
+read-and-reset. On Linux amd64 with the same official Xray v26.11.9 binary on
+both sides, a loopback HTTP proxy fixture accumulated positive uplink and
+downlink counters for one authenticated user, inbound and outbound. Both
+nodes returned supported counters when reading and resetting all six
+selections. A read after reset returned zero for each fixture counter.
+PasarGuard injects and counts an additional management inbound; the fixture
+compared the matched data-plane counters separately without changing either
+application's reported result.
+
+After warmup, alternating 50 observations per selection and operation at
+concurrency one gave 300 samples per endpoint for reads and 300 for resets.
+The timed phase used quiescent counters previously reset to zero.
+
+| Operation | PasarGuard p50 / p95 | Xray Node p50 / p95 |
+| --- | --- | --- |
+| Read | 935.3 / 1383.1 µs | 716.4 / 1105.7 µs |
+| Reset | 897.7 / 1228.4 µs | 686.9 / 1059.9 µs |
+
+As for backend counters, the endpoint transport and representation differ
+(HTTPS/Protobuf versus Unix HTTP/JSON). Inbound group response cardinality
+also differs due to PasarGuard's injected management inbound. These timings
+do not isolate implementation speed. To repeat, measure
+`GET /stats/` using PasarGuard's protobuf StatRequest and the two
+[traffic routes](traffic-stats.md) using the same scope and name.
+
+The projection-only benchmark uses identical input, allocation for the
+output slice, and counter semantics in each implementation. Replacing
+whole-name `Split` with bounded delimiter cuts removes one allocation per
+row. At 4,096 rows the median across five runs changed from 0.923 to
+0.439 ms, from 4,097 allocations to 1, and from about 492 KB to 229 KB.
+Reproduce with
+`GOWORK=off go test ./internal/stats -run '^$' -bench BenchmarkTrafficProjection -benchmem -count=5 -benchtime=100ms`.
+The engine still scans on `QueryStats`. Substituting native exact-key reads
+would not preserve the named pair, collection, or reset selection as shipped.

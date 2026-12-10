@@ -33,6 +33,9 @@ configuration files without applying them.
 Optionally [read native backend statistics](docs/backend-stats.md) from the
 managed Xray process over its private API socket.
 
+Use [traffic stats](docs/traffic-stats.md) to read or reset named and group
+counters for users, inbounds and outbounds.
+
 See the [lifecycle contract](docs/lifecycle.md) for Stop, error handling and
 local verification. The `xray-node-bridge` Go client
 is developed independently. Neither project is published in this increment.

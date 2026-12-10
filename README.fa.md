@@ -33,6 +33,9 @@ curl --unix-socket /path/to/private-runtime/api.sock \
 در صورت نیاز، [آمار بومی اجرای Xray](docs/backend-stats.md) را از سوکت
 خصوصی API آن بخوانید.
 
+از [آمار ترافیک](docs/traffic-stats.md) برای خواندن یا reset شمارنده‌های
+نام‌دار و گروهی کاربران، inboundها و outboundها استفاده کنید.
+
 برای توقف، خطاها و بررسی محلی [قرارداد چرخهٔ اجرا](docs/lifecycle.md) را ببینید.
 Bridge نوشته‌شده با Go در پروژهٔ `xray-node-bridge`
 مستقل توسعه پیدا می‌کند. در این برش هیچ‌یک منتشر نشده‌اند.

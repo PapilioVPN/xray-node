@@ -56,18 +56,17 @@ func Open(socket string, instance *lifecycle.Instance) (*Client, error) {
 func (c *Client) Close() error { return c.conn.Close() }
 
 func (c *Client) Read(ctx context.Context) (Backend, error) {
-	before := c.instance.Status()
-	if before.State != lifecycle.Running {
-		return Backend{}, ErrNotRunning
+	before, err := c.running()
+	if err != nil {
+		return Backend{}, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	ctx, cancel := sampleContext(ctx)
 	defer cancel()
 	native, err := c.api.GetSysStats(ctx, &command.SysStatsRequest{})
 	if err != nil {
 		return Backend{}, fmt.Errorf("read native runtime stats: %w", err)
 	}
-	after := c.instance.Status()
-	if before.ExecutionID != after.ExecutionID || after.State != lifecycle.Running {
+	if !c.stillRunning(before.ExecutionID) {
 		return Backend{}, ErrExecutionChanged
 	}
 	return Backend{
@@ -77,6 +76,23 @@ func (c *Client) Read(ctx context.Context) (Backend, error) {
 		Mallocs: native.GetMallocs(), Frees: native.GetFrees(), LiveObjects: native.GetLiveObjects(),
 		PauseTotalNS: native.GetPauseTotalNs(), UptimeSeconds: native.GetUptime(),
 	}, nil
+}
+
+func sampleContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(ctx, 2*time.Second)
+}
+
+func (c *Client) running() (lifecycle.Status, error) {
+	state := c.instance.Status()
+	if state.State != lifecycle.Running {
+		return lifecycle.Status{}, ErrNotRunning
+	}
+	return state, nil
+}
+
+func (c *Client) stillRunning(executionID string) bool {
+	state := c.instance.Status()
+	return state.State == lifecycle.Running && state.ExecutionID == executionID
 }
 
 func dialInstance(ctx context.Context, socket string, instance *lifecycle.Instance) (net.Conn, error) {

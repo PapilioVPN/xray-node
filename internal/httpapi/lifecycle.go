@@ -24,10 +24,22 @@ func NewHandler(instance *lifecycle.Instance, backend *stats.Client) http.Handle
 		return instance.Stop(r.Context(), r.PathValue("execution"))
 	}))
 	mux.HandleFunc("GET /v1/instances/{id}/backend-stats", instanceRoute(id, backendStats(backend)))
+	mux.HandleFunc("GET /v1/instances/{id}/traffic", instanceQueryRoute(id, trafficStats(backend, false)))
+	mux.HandleFunc("POST /v1/instances/{id}/traffic/reset", instanceQueryRoute(id, trafficStats(backend, true)))
 	return mux
 }
 
 func instanceRoute(instanceID string, next http.HandlerFunc) http.HandlerFunc {
+	return instanceQueryRoute(instanceID, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.RawQuery != "" {
+			writeError(w, http.StatusBadRequest, "unexpected_request_data")
+			return
+		}
+		next(w, r)
+	})
+}
+
+func instanceQueryRoute(instanceID string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
@@ -35,7 +47,7 @@ func instanceRoute(instanceID string, next http.HandlerFunc) http.HandlerFunc {
 			writeError(w, http.StatusNotFound, "instance_not_found")
 			return
 		}
-		if r.ContentLength != 0 || r.URL.RawQuery != "" {
+		if r.ContentLength != 0 {
 			writeError(w, http.StatusBadRequest, "unexpected_request_data")
 			return
 		}

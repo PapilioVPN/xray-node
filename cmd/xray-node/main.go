@@ -19,7 +19,7 @@ import (
 	"github.com/PapilioVPN/xray-node/internal/stats"
 )
 
-const version = "0.1.0-alpha.4"
+const version = "0.1.0-alpha.5"
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
