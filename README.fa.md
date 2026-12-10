@@ -27,6 +27,9 @@ curl --unix-socket /path/to/private-runtime/api.sock \
   http://localhost/v1/instances/example
 ```
 
+برای بررسی فایل‌های محلی کانفیگ بدون اعمال آن‌ها از
+[check-config](docs/check-config.md) استفاده کنید.
+
 برای توقف، خطاها و بررسی محلی [قرارداد چرخهٔ اجرا](docs/lifecycle.md) را ببینید.
 Bridge نوشته‌شده با Go در پروژهٔ `xray-node-bridge`
 مستقل توسعه پیدا می‌کند. در این برش هیچ‌یک منتشر نشده‌اند.

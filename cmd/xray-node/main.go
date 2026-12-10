@@ -18,7 +18,7 @@ import (
 	"github.com/PapilioVPN/xray-node/internal/lifecycle"
 )
 
-const version = "0.1.0-alpha.2"
+const version = "0.1.0-alpha.3"
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -28,8 +28,15 @@ func main() {
 }
 
 func run(ctx context.Context, args []string, out, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "check-config" {
+		return checkConfig(ctx, args[1:], out, stderr)
+	}
 	flags := flag.NewFlagSet("xray-node", flag.ContinueOnError)
 	flags.SetOutput(stderr)
+	flags.Usage = func() {
+		fmt.Fprintln(stderr, "Usage: xray-node [flags] | xray-node check-config [flags]")
+		flags.PrintDefaults()
+	}
 	showVersion := flags.Bool("version", false, "print the Xray Node version")
 	id := flags.String("id", "", "instance ID")
 	binary := flags.String("xray", "", "absolute path to the Xray executable")

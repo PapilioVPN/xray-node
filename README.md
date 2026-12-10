@@ -27,6 +27,9 @@ curl --unix-socket /path/to/private-runtime/api.sock \
   http://localhost/v1/instances/example
 ```
 
+Use [check-config](docs/check-config.md) to check one or more local native
+configuration files without applying them.
+
 See the [lifecycle contract](docs/lifecycle.md) for Stop, error handling and
 local verification. The `xray-node-bridge` Go client
 is developed independently. Neither project is published in this increment.
