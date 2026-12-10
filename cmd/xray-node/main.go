@@ -14,10 +14,11 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/PapilioVPN/xray-node/internal/xray"
+	"github.com/PapilioVPN/xray-node/internal/httpapi"
+	"github.com/PapilioVPN/xray-node/internal/lifecycle"
 )
 
-const version = "0.1.0-alpha.1"
+const version = "0.1.0-alpha.2"
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -51,7 +52,7 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) int {
 		}
 		return 0
 	}
-	cfg := xray.Config{ID: *id, Binary: *binary, ConfigFile: *config, EngineVersion: *engineVersion, StopGrace: 2 * time.Second}
+	cfg := lifecycle.Config{ID: *id, Binary: *binary, ConfigFile: *config, EngineVersion: *engineVersion, StopGrace: 2 * time.Second}
 	if err := serve(ctx, cfg, *socket); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -59,11 +60,11 @@ func run(ctx context.Context, args []string, out, stderr io.Writer) int {
 	return 0
 }
 
-func serve(ctx context.Context, cfg xray.Config, path string) error {
+func serve(ctx context.Context, cfg lifecycle.Config, path string) error {
 	if err := privateSocketPath(path); err != nil {
 		return err
 	}
-	instance, err := xray.New(ctx, cfg)
+	instance, err := lifecycle.New(ctx, cfg)
 	if err != nil {
 		return err
 	}
@@ -74,7 +75,7 @@ func serve(ctx context.Context, cfg xray.Config, path string) error {
 	defer listener.Close()
 
 	srv := &http.Server{
-		Handler: instance.Handler(), ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 3 * time.Second,
+		Handler: httpapi.NewHandler(instance), ReadHeaderTimeout: 2 * time.Second, ReadTimeout: 3 * time.Second,
 		WriteTimeout: 6 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 8192,
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}

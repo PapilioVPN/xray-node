@@ -1,7 +1,6 @@
-package xray
+package lifecycle
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -9,8 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"regexp"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -29,7 +26,6 @@ var (
 	ErrClosed           = errors.New("instance is closed")
 	ErrStopping         = errors.New("execution is stopping")
 	ErrExecutionChanged = errors.New("execution does not match")
-	idPattern           = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 )
 
 type Config struct {
@@ -41,15 +37,15 @@ type Config struct {
 }
 
 type Status struct {
-	InstanceID    string    `json:"instance_id"`
-	EngineVersion string    `json:"engine_version"`
-	State         State     `json:"state"`
-	ExecutionID   string    `json:"execution_id,omitempty"`
-	PID           int       `json:"pid,omitempty"`
-	StartedAt     time.Time `json:"started_at,omitzero"`
-	FinishedAt    time.Time `json:"finished_at,omitzero"`
-	ExitCode      *int      `json:"exit_code,omitempty"`
-	ExitSignal    string    `json:"exit_signal,omitempty"`
+	InstanceID    string
+	EngineVersion string
+	State         State
+	ExecutionID   string
+	PID           int
+	StartedAt     time.Time
+	FinishedAt    time.Time
+	ExitCode      *int
+	ExitSignal    string
 }
 
 type Instance struct {
@@ -69,48 +65,19 @@ type execution struct {
 }
 
 func New(ctx context.Context, cfg Config) (*Instance, error) {
-	if !idPattern.MatchString(cfg.ID) || cfg.StopGrace <= 0 || cfg.StopGrace > 5*time.Second {
-		return nil, errors.New("invalid instance ID or stop grace")
+	if err := cfg.validate(); err != nil {
+		return nil, err
 	}
-	for _, path := range []string{cfg.Binary, cfg.ConfigFile} {
-		if !filepath.IsAbs(path) {
-			return nil, errors.New("binary and config require absolute paths")
-		}
-		info, err := os.Stat(path)
-		if err != nil {
-			return nil, err
-		}
-		if !info.Mode().IsRegular() {
-			return nil, fmt.Errorf("not a regular file: %s", path)
-		}
-	}
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, cfg.Binary, "version")
-	cmd.Env = []string{}
-	cmd.WaitDelay = time.Second
-	var out versionOutput
-	cmd.Stdout = &out
-	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("read Xray version: %w", err)
-	}
-	v := strings.Fields(out.buf.String())
-	if len(v) < 2 || v[0] != "Xray" || v[1] != cfg.EngineVersion {
-		return nil, fmt.Errorf("binary does not report Xray version %s", cfg.EngineVersion)
+	if err := checkVersion(ctx, cfg.Binary, cfg.EngineVersion); err != nil {
+		return nil, err
 	}
 	return &Instance{cfg: cfg, status: Status{
-		InstanceID: cfg.ID, EngineVersion: v[1], State: Stopped,
+		InstanceID: cfg.ID, EngineVersion: cfg.EngineVersion, State: Stopped,
 	}}, nil
 }
 
-type versionOutput struct{ buf bytes.Buffer }
-
-func (w *versionOutput) Write(p []byte) (int, error) {
-	if len(p) > 4096-w.buf.Len() {
-		return 0, errors.New("version output exceeds 4096 bytes")
-	}
-	return w.buf.Write(p)
-}
+// ID returns the configured instance identity. It is fixed for this daemon.
+func (n *Instance) ID() string { return n.cfg.ID }
 
 func (n *Instance) Status() Status {
 	n.mu.Lock()
