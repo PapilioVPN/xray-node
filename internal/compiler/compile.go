@@ -1,4 +1,4 @@
-package config
+package compiler
 
 import (
 	"bytes"
@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"time"
 
+	"github.com/PapilioVPN/xray-node/internal/config"
 	"github.com/xtls/xray-core/core"
 	"google.golang.org/protobuf/proto"
 )
@@ -24,7 +25,7 @@ type Compiler struct {
 }
 
 func (c Compiler) Compile(ctx context.Context, raw string) (*core.Config, error) {
-	doc, err := Object([]byte(raw))
+	doc, err := config.Object([]byte(raw))
 	if err != nil {
 		return nil, err
 	}

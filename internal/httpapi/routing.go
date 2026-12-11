@@ -6,7 +6,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/PapilioVPN/xray-node/internal/config"
+	"github.com/PapilioVPN/xray-node/internal/compiler"
 	"github.com/PapilioVPN/xray-node/internal/lifecycle"
 	"github.com/PapilioVPN/xray-node/internal/routing"
 	"google.golang.org/grpc/codes"
@@ -79,7 +79,7 @@ func replyRouting(w http.ResponseWriter, result any, err error) {
 		reply(w, http.StatusOK, result)
 	case errors.Is(err, errInvalidQuery), errors.Is(err, routing.ErrTagRequired):
 		fail(w, http.StatusBadRequest, "invalid_selection")
-	case errors.Is(err, config.ErrInvalidRule), status.Code(err) == codes.InvalidArgument:
+	case errors.Is(err, compiler.ErrInvalidRule), status.Code(err) == codes.InvalidArgument:
 		fail(w, http.StatusBadRequest, "invalid_rule")
 	case errors.Is(err, routing.ErrNoMatch):
 		fail(w, http.StatusNotFound, "no_route")

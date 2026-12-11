@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/PapilioVPN/xray-node/internal/config"
+	"github.com/PapilioVPN/xray-node/internal/compiler"
 	"github.com/PapilioVPN/xray-node/internal/routing"
 )
 
@@ -71,6 +71,6 @@ func (m *Manager) changeRoute(ctx context.Context, run func(context.Context, *pr
 	return run(ctx, p)
 }
 
-func (m *Manager) compiler() config.Compiler {
-	return config.Compiler{Binary: m.settings.Binary, WorkDir: m.settings.WorkDir, Assets: m.settings.Assets}
+func (m *Manager) compiler() compiler.Compiler {
+	return compiler.Compiler{Binary: m.settings.Binary, WorkDir: m.settings.WorkDir, Assets: m.settings.Assets}
 }
