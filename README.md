@@ -35,6 +35,8 @@ See the [lifecycle API](docs/lifecycle.md) for Base Info, Start or Attach,
 Stop and log streaming. The [verification notes](docs/verification.md) describe
 the tested engine and boundaries.
 
+Read [traffic, runtime, online addresses and outbound latency](docs/statistics.md) through the same socket.
+
 ## License
 
 [GNU General Public License version 3](LICENSE)

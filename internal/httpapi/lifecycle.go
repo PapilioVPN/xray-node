@@ -14,6 +14,7 @@ const maxStartBytes = 64 << 20
 
 func Handler(manager *lifecycle.Manager) http.Handler {
 	mux := http.NewServeMux()
+	registerStats(mux, manager)
 	mux.HandleFunc("POST /v1/start", func(w http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(w, r.Body, maxStartBytes)
 		dec := json.NewDecoder(r.Body)

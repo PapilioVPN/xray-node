@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+
 	"github.com/PapilioVPN/xray-node/internal/accounts"
 )
 
@@ -11,10 +12,12 @@ var ErrInvalid = errors.New("invalid Xray configuration")
 
 // Prepared carries the engine bytes and filesystem sockets created by native inbounds.
 type Prepared struct {
-	JSON         []byte
-	UnixInbounds []string
-	AccessLog    string
-	ErrorLog     string
+	JSON                []byte
+	UnixInbounds        []string
+	AccessLog           string
+	ErrorLog            string
+	Observatory         bool
+	ExcludedLatencyTags map[string]bool
 }
 
 func Prepare(raw string, initial map[string][]json.RawMessage, exclude []string, users []accounts.User, socket string) (Prepared, error) {
@@ -22,16 +25,15 @@ func Prepare(raw string, initial map[string][]json.RawMessage, exclude []string,
 	if err != nil {
 		return Prepared{}, fmt.Errorf("%w: config must be a JSON object", ErrInvalid)
 	}
-	doc["api"], err = json.Marshal(struct {
-		Tag      string   `json:"tag"`
-		Listen   string   `json:"listen"`
-		Services []string `json:"services"`
-	}{Tag: "papiliovpn-node-api", Listen: socket, Services: []string{"StatsService", "HandlerService", "RoutingService"}})
+	observatory, excluded, err := prepareAPI(doc, socket)
 	if err != nil {
-		return Prepared{}, err
+		return Prepared{}, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
 	if _, ok := doc["routing"]; !ok {
 		doc["routing"] = json.RawMessage("{}")
+	}
+	if err := setStatsPolicy(doc); err != nil {
+		return Prepared{}, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
 	access, errorLog, err := consoleLogs(doc)
 	if err != nil {
@@ -48,7 +50,7 @@ func Prepare(raw string, initial map[string][]json.RawMessage, exclude []string,
 	if err != nil {
 		return Prepared{}, fmt.Errorf("%w: invalid inbounds: %v", ErrInvalid, err)
 	}
-	return Prepared{JSON: data, UnixInbounds: paths, AccessLog: access, ErrorLog: errorLog}, nil
+	return Prepared{JSON: data, UnixInbounds: paths, AccessLog: access, ErrorLog: errorLog, Observatory: observatory, ExcludedLatencyTags: excluded}, nil
 }
 
 func Object(data []byte) (map[string]json.RawMessage, error) {

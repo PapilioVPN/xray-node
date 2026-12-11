@@ -15,7 +15,9 @@ import (
 
 	"github.com/PapilioVPN/xray-node/internal/config"
 	"github.com/PapilioVPN/xray-node/internal/logstream"
+	"github.com/PapilioVPN/xray-node/internal/stats"
 
+	observatory "github.com/xtls/xray-core/app/observatory/command"
 	"github.com/xtls/xray-core/app/stats/command"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/backoff"
@@ -23,16 +25,18 @@ import (
 )
 
 type process struct {
-	cmd            *exec.Cmd
-	done           chan struct{}
-	err            error // Set before done is closed.
-	logs           *logstream.Buffer
-	conn           *grpc.ClientConn
-	stats          command.StatsServiceClient
-	id             string
-	binary         os.FileInfo
-	inboundSockets []ownedSocket
-	stopping       atomic.Bool
+	cmd                 *exec.Cmd
+	done                chan struct{}
+	err                 error // Set before done is closed.
+	logs                *logstream.Buffer
+	conn                *grpc.ClientConn
+	stats               command.StatsServiceClient
+	observatory         observatory.ObservatoryServiceClient
+	excludedLatencyTags map[string]bool
+	id                  string
+	binary              os.FileInfo
+	inboundSockets      []ownedSocket
+	stopping            atomic.Bool
 }
 
 func spawn(settings Settings, dir string, native config.Prepared, id string, logs *logstream.Buffer) (*process, error) {
@@ -53,6 +57,7 @@ func spawn(settings Settings, dir string, native config.Prepared, id string, log
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 		grpc.WithConnectParams(grpc.ConnectParams{Backoff: delay, MinConnectTimeout: probeLimit}),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(8<<10)),
+		grpc.WithDisableRetry(),
 	)
 	if err != nil {
 		stdout.Close()
@@ -82,6 +87,10 @@ func spawn(settings Settings, dir string, native config.Prepared, id string, log
 
 	p := &process{cmd: cmd, done: make(chan struct{}), logs: logs,
 		conn: conn, stats: command.NewStatsServiceClient(conn), id: id, binary: binary}
+	p.excludedLatencyTags = native.ExcludedLatencyTags
+	if native.Observatory {
+		p.observatory = observatory.NewObservatoryServiceClient(conn)
+	}
 	go func() {
 		read := make(chan struct{})
 		go func() {
@@ -125,7 +134,7 @@ func (p *process) exited() bool {
 }
 
 func (p *process) ready(ctx context.Context, wait bool) error {
-	_, err := p.stats.GetSysStats(ctx, &command.SysStatsRequest{}, grpc.WaitForReady(wait))
+	_, err := stats.Probe(ctx, p.stats, wait)
 	return err
 }
 

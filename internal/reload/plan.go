@@ -33,6 +33,9 @@ func splitLive(rawConfig string) (liveConfig, error) {
 			return liveConfig{}, err
 		}
 	}
+	if err := config.NormalizeObservatory(doc); err != nil {
+		return liveConfig{}, err
+	}
 	delete(doc, "outbounds")
 	c := liveConfig{router: map[string]any{}}
 	outs := make(map[string]bool, len(raw))

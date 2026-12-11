@@ -23,3 +23,21 @@ func TestPlanRequiresRestartForInboundChanges(t *testing.T) {
 		t.Fatal("inbound change was accepted for live update")
 	}
 }
+
+func TestPlanKeepsEffectiveObserverCurrent(t *testing.T) {
+	const defaultObserver = `"api":{"services":["ObservatoryService"]}`
+	const explicitObserver = `"observatory":{"subjectSelector":["watch"]}`
+	makeConfig := func(observer, tag, protocol string) string {
+		return `{` + observer + `,"outbounds":[{"tag":"watch","protocol":"` + protocol +
+			`"},{"tag":"` + tag + `","protocol":"freedom"}]}`
+	}
+	if _, ok := Plan(makeConfig(defaultObserver, "old", "freedom"), makeConfig(defaultObserver, "new", "freedom")); ok {
+		t.Fatal("auto-selected tags would become stale in a live update")
+	}
+	if _, ok := Plan(makeConfig(explicitObserver, "old", "freedom"), makeConfig(explicitObserver, "new", "freedom")); !ok {
+		t.Fatal("changing an unobserved outbound does not require restarting")
+	}
+	if _, ok := Plan(makeConfig(explicitObserver, "old", "freedom"), makeConfig(explicitObserver, "old", "blackhole")); ok {
+		t.Fatal("filtering an explicit selector changes the native observer")
+	}
+}

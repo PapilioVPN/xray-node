@@ -33,3 +33,28 @@ func TestPrepareInitialAccounts(t *testing.T) {
 		t.Fatalf("unknown inbound: %v", err)
 	}
 }
+
+func TestPreparePreservesConfiguredStatisticsPolicy(t *testing.T) {
+	cfg := `{"policy":{"levels":{"0":{"statsUserOnline":true,"handshake":7},"2":{"statsUserUplink":false}},"system":{"statsInboundDownlink":false,"statsInboundUplink":true}}}`
+	prepared, err := Prepare(cfg, nil, nil, nil, "/tmp/test/api.sock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out struct {
+		Stats  json.RawMessage
+		Policy struct {
+			Levels map[string]map[string]any
+			System map[string]bool
+		}
+	}
+	if err := json.Unmarshal(prepared.JSON, &out); err != nil {
+		t.Fatal(err)
+	}
+	zero, other, system := out.Policy.Levels["0"], out.Policy.Levels["2"], out.Policy.System
+	if string(out.Stats) != "{}" || zero["statsUserUplink"] != true || zero["statsUserDownlink"] != true ||
+		zero["statsUserOnline"] != true || zero["handshake"] != float64(7) || len(other) != 1 ||
+		other["statsUserUplink"] != false || !system["statsOutboundUplink"] || !system["statsOutboundDownlink"] ||
+		!system["statsInboundUplink"] || system["statsInboundDownlink"] {
+		t.Fatalf("incorrect measured policy: %s", prepared.JSON)
+	}
+}

@@ -120,7 +120,13 @@ func (m *Manager) Start(r StartRequest) (Info, error) {
 		if healthy(ctx, p) {
 			same := r.sameConfig(m.active)
 			if !same {
-				same = m.tryLive(ctx, p, r)
+				excluded, err := config.LatencyExclusions(r.Config)
+				same = err == nil && m.tryLive(ctx, p, r)
+				if same {
+					m.mu.Lock()
+					p.excludedLatencyTags = excluded
+					m.mu.Unlock()
+				}
 			}
 			if same {
 				// Neither attach nor a live route change reinitializes users.

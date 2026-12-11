@@ -82,3 +82,31 @@ maximum for 15 samples). The two Xray Node rows use the same local transport.
 The Start result explains the difference between timer-driven and
 event-driven readiness in this fixture. The smaller attach difference is
 not attributed to readiness.
+
+## Statistics
+
+The independent Bridge verifies real traffic counters and online addresses
+with VMess, VLESS, Trojan, legacy Shadowsocks, Shadowsocks 2022, Hysteria 2,
+MASQUE, and native WireGuard. VLESS additionally runs over XHTTP and Vision over
+TLS. For each fixture it reads and resets all three scopes both by group and
+by name and checks that online addresses disappear after streams close.
+The standard and burst observers are checked against local probe targets.
+
+To include the host composition test, also set `HOST_NODE_TEST_BINARY` to
+the absolute path of a built Main Node binary when running the Bridge suite.
+The host fixture exercises the independent sampler before and after the
+Xray execution starts and stops.
+
+The PasarGuard v0.5.7 comparison also covered the eight account cases using
+the same Xray version. User and outbound byte totals agreed across both
+nodes. Each application's reported inbound counters agreed with its own
+native Xray. Raw inbound byte counts can vary with protocol padding and
+framing. Management and probe traffic were isolated from the application
+counter comparisons.
+
+For outbound latency, 31 paired reads per fixture returned the same native
+observation on both the expvar and direct RPC paths. Across eight fixtures,
+the expvar HTTP body was at least 4,676 bytes and the native protobuf was at
+most 27 bytes, excluding transport framing. Native RPC p50 ranged from
+0.357 to 0.549 ms. The expvar fetch and decode ranged from 0.747 to 1.056 ms.
+This is a measurement of the internal native read path.

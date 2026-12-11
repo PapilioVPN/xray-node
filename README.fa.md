@@ -36,6 +36,8 @@ curl --unix-socket "$runtime_dir/node.sock" -H 'Content-Type: application/json' 
 [قرارداد چرخهٔ اجرا](docs/lifecycle.md) آمده است. نسخهٔ بررسی‌شده و مرز تست‌ها
 در [یادداشت اعتبارسنجی](docs/verification.md) ثبت شده‌اند.
 
+[آمار ترافیک، وضعیت هسته، آدرس‌های آنلاین و تأخیر خروجی‌ها](docs/statistics.md) از همین سوکت در دسترس است.
+
 ## مجوز
 
 [GNU General Public License version 3](LICENSE)
