@@ -1,16 +1,13 @@
 package httpapi
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 
-	"github.com/PapilioVPN/xray-node/internal/compiler"
+	"github.com/PapilioVPN/xray-node/internal/apierror"
 	"github.com/PapilioVPN/xray-node/internal/lifecycle"
 	"github.com/PapilioVPN/xray-node/internal/routing"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func registerRouting(mux *http.ServeMux, manager *lifecycle.Manager) {
@@ -72,34 +69,17 @@ func registerRouting(mux *http.ServeMux, manager *lifecycle.Manager) {
 }
 
 func replyRouting(w http.ResponseWriter, result any, err error) {
-	switch {
-	case err == nil && result == nil:
-		w.WriteHeader(http.StatusNoContent)
-	case err == nil:
-		reply(w, http.StatusOK, result)
-	case errors.Is(err, errInvalidQuery), errors.Is(err, routing.ErrTagRequired):
-		fail(w, http.StatusBadRequest, "invalid_selection")
-	case errors.Is(err, compiler.ErrInvalidRule), status.Code(err) == codes.InvalidArgument:
-		fail(w, http.StatusBadRequest, "invalid_rule")
-	case errors.Is(err, routing.ErrNoMatch):
-		fail(w, http.StatusNotFound, "no_route")
-	case errors.Is(err, routing.ErrUnknownBalancer):
-		fail(w, http.StatusNotFound, "balancer_not_found")
-	case errors.Is(err, routing.ErrDuplicateRule):
-		fail(w, http.StatusConflict, "duplicate_rule")
-	case errors.Is(err, routing.ErrExecutionChanged):
-		fail(w, http.StatusConflict, "execution_changed")
-	case errors.Is(err, lifecycle.ErrNativeBinaryChanged):
-		fail(w, http.StatusConflict, "native_binary_changed")
-	case errors.Is(err, lifecycle.ErrNotRunning):
-		fail(w, http.StatusConflict, "not_running")
-	case errors.Is(err, lifecycle.ErrClosed):
-		fail(w, http.StatusServiceUnavailable, "closed")
-	case errors.Is(err, routing.ErrUnconfirmed):
-		fail(w, http.StatusBadGateway, "outcome_unconfirmed")
-	case status.Code(err) == codes.DeadlineExceeded, errors.Is(err, context.DeadlineExceeded):
-		fail(w, http.StatusGatewayTimeout, "routing_timed_out")
-	default:
-		fail(w, http.StatusBadGateway, "routing_failed")
+	if err != nil {
+		if errors.Is(err, errInvalidQuery) {
+			err = routing.ErrTagRequired
+		}
+		failure := apierror.Routing(err)
+		fail(w, failure.HTTP, failure.Reason)
+		return
 	}
+	if result == nil {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	reply(w, http.StatusOK, result)
 }

@@ -2,11 +2,11 @@ package httpapi
 
 import (
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 
 	"github.com/PapilioVPN/xray-node/internal/accounts"
+	"github.com/PapilioVPN/xray-node/internal/apierror"
 	"github.com/PapilioVPN/xray-node/internal/lifecycle"
 )
 
@@ -47,24 +47,12 @@ func registerUsers(mux *http.ServeMux, manager *lifecycle.Manager) {
 }
 
 func replyUserSync(w http.ResponseWriter, info lifecycle.Info, err error) {
-	switch {
-	case err == nil:
-		reply(w, http.StatusOK, info)
-	case errors.Is(err, lifecycle.ErrSnapshotRequired):
-		fail(w, http.StatusBadRequest, "snapshot_required")
-	case errors.Is(err, lifecycle.ErrUserEmail), errors.Is(err, lifecycle.ErrUsersRequired):
-		fail(w, http.StatusBadRequest, "invalid_user")
-	case errors.Is(err, lifecycle.ErrNotRunning):
-		fail(w, http.StatusConflict, "not_running")
-	case errors.Is(err, lifecycle.ErrClosed):
-		fail(w, http.StatusServiceUnavailable, "closed")
-	case errors.Is(err, lifecycle.ErrRollbackFailed):
-		fail(w, http.StatusBadGateway, "rollback_failed")
-	case errors.Is(err, lifecycle.ErrSnapshotFailed):
-		fail(w, http.StatusBadGateway, "snapshot_failed")
-	default:
-		fail(w, http.StatusBadGateway, "sync_failed")
+	if err != nil {
+		failure := apierror.Accounts(err)
+		fail(w, failure.HTTP, failure.Reason)
+		return
 	}
+	reply(w, http.StatusOK, info)
 }
 
 func commandDecoder(w http.ResponseWriter, r *http.Request) *json.Decoder {

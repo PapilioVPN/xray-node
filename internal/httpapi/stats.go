@@ -5,10 +5,9 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/PapilioVPN/xray-node/internal/apierror"
 	"github.com/PapilioVPN/xray-node/internal/lifecycle"
 	"github.com/PapilioVPN/xray-node/internal/stats"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func registerStats(mux *http.ServeMux, manager *lifecycle.Manager) {
@@ -20,24 +19,15 @@ func registerStats(mux *http.ServeMux, manager *lifecycle.Manager) {
 				return
 			}
 			result, err := run(r.Context(), target, r)
-			switch {
-			case err == nil:
-				reply(w, http.StatusOK, result)
-			case errors.Is(err, stats.ErrInvalidSelection), errors.Is(err, errInvalidQuery):
-				fail(w, http.StatusBadRequest, "invalid_selection")
-			case errors.Is(err, stats.ErrResetUnconfirmed):
-				fail(w, http.StatusBadGateway, "outcome_unconfirmed")
-			case errors.Is(err, stats.ErrLatencyUnavailable):
-				fail(w, http.StatusBadGateway, "latency_unavailable")
-			case errors.Is(err, stats.ErrExecutionChanged):
-				fail(w, http.StatusConflict, "execution_changed")
-			case status.Code(err) == codes.NotFound:
-				fail(w, http.StatusNotFound, "stat_not_found")
-			case status.Code(err) == codes.DeadlineExceeded:
-				fail(w, http.StatusGatewayTimeout, "stats_timed_out")
-			default:
-				fail(w, http.StatusBadGateway, "stats_unavailable")
+			if err != nil {
+				if errors.Is(err, errInvalidQuery) {
+					err = stats.ErrInvalidSelection
+				}
+				failure := apierror.Stats(err)
+				fail(w, failure.HTTP, failure.Reason)
+				return
 			}
+			reply(w, http.StatusOK, result)
 		}
 	}
 	mux.HandleFunc("GET /v1/stats/runtime", handle(func(ctx context.Context, t stats.Target, _ *http.Request) (any, error) {

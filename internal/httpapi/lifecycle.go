@@ -2,10 +2,9 @@ package httpapi
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 
-	"github.com/PapilioVPN/xray-node/internal/config"
+	"github.com/PapilioVPN/xray-node/internal/apierror"
 	"github.com/PapilioVPN/xray-node/internal/lifecycle"
 )
 
@@ -20,16 +19,12 @@ func Handler(manager *lifecycle.Manager) http.Handler {
 			return
 		}
 		info, err := manager.Start(req)
-		switch {
-		case errors.Is(err, config.ErrInvalid):
-			fail(w, http.StatusBadRequest, "invalid_config")
-		case errors.Is(err, lifecycle.ErrClosed):
-			fail(w, http.StatusServiceUnavailable, "closed")
-		case err != nil:
-			fail(w, http.StatusBadGateway, "start_failed")
-		default:
-			reply(w, http.StatusOK, info)
+		if err != nil {
+			failure := apierror.Start(err)
+			fail(w, failure.HTTP, failure.Reason)
+			return
 		}
+		reply(w, http.StatusOK, info)
 	})
 	mux.HandleFunc("GET /v1/info", func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, http.StatusOK, manager.Info())
