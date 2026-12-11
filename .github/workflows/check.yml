@@ -1,0 +1,38 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-go@4dc6199c7b1a012772edbd06daecab0f50c9053c # v6.1.0
+        with:
+          go-version-file: go.mod
+      - name: Check Go code and run the native Xray tests
+        shell: bash
+        env:
+          GOWORK: 'off'
+        run: |
+          fixture="$RUNNER_TEMP/xray-node-core"
+          bash scripts/ci/xray-fixture.sh "$fixture"
+          test -z "$(gofmt -l cmd internal)"
+          go mod tidy -diff
+          go vet ./...
+          XRAY_TEST_BINARY="$fixture/xray" go test -race -count=1 ./...
+          printf 'XRAY_FIXTURE_ZIP=%s\n' "$fixture/Xray-linux-64.zip" >> "$GITHUB_ENV"
+      - id: package
+        run: bash scripts/ci/package.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: dist/${{ steps.package.outputs.name }}*
+          if-no-files-found: error
+          compression-level: 0
