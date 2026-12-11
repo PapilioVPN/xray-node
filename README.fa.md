@@ -38,6 +38,8 @@ curl --unix-socket "$runtime_dir/node.sock" -H 'Content-Type: application/json' 
 
 [آمار ترافیک، وضعیت هسته، آدرس‌های آنلاین و تأخیر خروجی‌ها](docs/statistics.md) از همین سوکت در دسترس است.
 
+برای تغییر زندهٔ کاربر، به‌روزرسانی تکه‌ای و جایگزینی کامل، [مستند همگام‌سازی کاربران](docs/accounts.md) را ببینید.
+
 ## مجوز
 
 [GNU General Public License version 3](LICENSE)

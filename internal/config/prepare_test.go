@@ -14,7 +14,7 @@ func TestPrepareInitialAccounts(t *testing.T) {
 		"manual":  {json.RawMessage(`{"email":"ignored"}`)},
 	}
 	exclude := []string{"manual"}
-	out, err := Prepare(config, initial, exclude, nil, "/tmp/test/api.sock")
+	out, err := Prepare(config, AccountSource{Initial: initial, Exclude: exclude}, "/tmp/test/api.sock")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,14 +29,14 @@ func TestPrepareInitialAccounts(t *testing.T) {
 		}
 	}
 	initial["missing"] = nil
-	if _, err := Prepare(config, initial, exclude, nil, "/tmp/test/api.sock"); !errors.Is(err, ErrInvalid) {
+	if _, err := Prepare(config, AccountSource{Initial: initial, Exclude: exclude}, "/tmp/test/api.sock"); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("unknown inbound: %v", err)
 	}
 }
 
 func TestPreparePreservesConfiguredStatisticsPolicy(t *testing.T) {
 	cfg := `{"policy":{"levels":{"0":{"statsUserOnline":true,"handshake":7},"2":{"statsUserUplink":false}},"system":{"statsInboundDownlink":false,"statsInboundUplink":true}}}`
-	prepared, err := Prepare(cfg, nil, nil, nil, "/tmp/test/api.sock")
+	prepared, err := Prepare(cfg, AccountSource{}, "/tmp/test/api.sock")
 	if err != nil {
 		t.Fatal(err)
 	}

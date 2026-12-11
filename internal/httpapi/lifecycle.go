@@ -3,32 +3,19 @@ package httpapi
 import (
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 
 	"github.com/PapilioVPN/xray-node/internal/config"
 	"github.com/PapilioVPN/xray-node/internal/lifecycle"
 )
 
-const maxStartBytes = 64 << 20
-
 func Handler(manager *lifecycle.Manager) http.Handler {
 	mux := http.NewServeMux()
 	registerStats(mux, manager)
+	registerUsers(mux, manager)
 	mux.HandleFunc("POST /v1/start", func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, maxStartBytes)
-		dec := json.NewDecoder(r.Body)
-		dec.DisallowUnknownFields()
 		var req lifecycle.StartRequest
-		if err := dec.Decode(&req); err != nil {
-			fail(w, http.StatusBadRequest, "invalid_request")
-			return
-		}
-		if err := dec.Decode(new(json.RawMessage)); err != io.EOF {
-			fail(w, http.StatusBadRequest, "invalid_request")
-			return
-		}
-		if r.Context().Err() != nil {
+		if !decodeCommand(w, r, &req) || r.Context().Err() != nil {
 			return
 		}
 		info, err := manager.Start(req)

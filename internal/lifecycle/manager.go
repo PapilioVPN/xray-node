@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/PapilioVPN/xray-node/internal/accounts"
 	"github.com/PapilioVPN/xray-node/internal/config"
 	"github.com/PapilioVPN/xray-node/internal/logstream"
 	"github.com/fsnotify/fsnotify"
@@ -53,6 +54,7 @@ type Manager struct {
 
 	// These fields are accessed only by the serialized control path.
 	active  StartRequest
+	roster  *accounts.Roster
 	desired bool
 	logs    *logstream.Buffer
 }
@@ -152,7 +154,7 @@ func (m *Manager) replace(ctx context.Context, r StartRequest, recovering bool) 
 		return Info{}, err
 	}
 	socket := filepath.Join(dir, "api.sock")
-	native, err := config.Prepare(r.Config, r.InitialAccounts, r.ExcludeInbounds, r.Users, socket)
+	native, err := config.Prepare(r.Config, r.accountSource(), socket)
 	if err != nil {
 		os.RemoveAll(dir)
 		return Info{}, err
@@ -196,7 +198,7 @@ func (m *Manager) replace(ctx context.Context, r StartRequest, recovering bool) 
 		return Info{}, fmt.Errorf("Xray API not ready: %w", err)
 	}
 	p.inboundSockets = captureSockets(candidates)
-	m.active, m.desired = r, true
+	m.active, m.desired, m.roster = r, true, nil
 	m.mu.Lock()
 	m.current = p
 	m.mu.Unlock()
@@ -220,7 +222,7 @@ func (m *Manager) stopCurrent() error {
 func (m *Manager) Stop() error {
 	m.control.Lock()
 	defer m.control.Unlock()
-	m.desired, m.active = false, StartRequest{}
+	m.desired, m.active, m.roster = false, StartRequest{}, nil
 	m.setLease(0)
 	err := m.stopCurrent()
 	m.closeLogs()

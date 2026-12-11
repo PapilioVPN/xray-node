@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/xray-node/internal/accounts"
+	"github.com/PapilioVPN/xray-node/internal/config"
 )
 
 var (
@@ -22,11 +23,19 @@ type StartRequest struct {
 	Users           []accounts.User              `json:"users,omitempty"`
 	InitialAccounts map[string][]json.RawMessage `json:"initial_accounts,omitempty"`
 	ExcludeInbounds []string                     `json:"exclude_inbounds,omitempty"`
-	KeepAlive       uint64                       `json:"keep_alive_seconds"`
+	liveAccounts    map[string][]json.RawMessage
+	KeepAlive       uint64 `json:"keep_alive_seconds"`
 }
 
 const maxLease = uint64((math.MaxInt64 - leaseGrace) / time.Second)
 
 func (r StartRequest) sameConfig(active StartRequest) bool {
 	return r.Config == active.Config && slices.Equal(r.ExcludeInbounds, active.ExcludeInbounds)
+}
+
+func (r StartRequest) accountSource() config.AccountSource {
+	return config.AccountSource{
+		Initial: r.InitialAccounts, Exclude: r.ExcludeInbounds,
+		Users: r.Users, Overrides: r.liveAccounts,
+	}
 }

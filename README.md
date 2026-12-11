@@ -37,6 +37,8 @@ the tested engine and boundaries.
 
 Read [traffic, runtime, online addresses and outbound latency](docs/statistics.md) through the same socket.
 
+See [account synchronization](docs/accounts.md) for live changes, indexed batches and full snapshots.
+
 ## License
 
 [GNU General Public License version 3](LICENSE)

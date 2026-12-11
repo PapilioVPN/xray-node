@@ -24,29 +24,16 @@ func setStartupAccounts(doc map[string]json.RawMessage, initial map[string][]jso
 		return fmt.Errorf("%w: users and initial_accounts are mutually exclusive", ErrInvalid)
 	}
 
-	var raw []json.RawMessage
-	if data, ok := doc["inbounds"]; ok {
-		if err := json.Unmarshal(data, &raw); err != nil {
-			return fmt.Errorf("%w: expected a native inbounds array", ErrInvalid)
-		}
+	raw, parsed, err := managedInbounds(doc, exclude)
+	if err != nil {
+		return err
 	}
-	excluded := make(map[string]bool, len(exclude))
-	for _, tag := range exclude {
-		excluded[tag] = true
-	}
-
-	parsed := make([]inbound, len(raw))
-	targets := make([]accounts.Inbound, len(raw))
-	for idx, data := range raw {
-		in, err := decodeInbound(data, excluded)
-		if err != nil {
-			return fmt.Errorf("%w: inbound %d: %v", ErrInvalid, idx, err)
-		}
-		parsed[idx], targets[idx] = in, in.target
+	targets := make([]accounts.Inbound, len(parsed))
+	for i := range parsed {
+		targets[i] = parsed[i].target
 	}
 
 	var assignments []json.RawMessage
-	var err error
 	if users != nil {
 		assignments, err = accounts.Snapshot(targets, users)
 	} else {
@@ -76,6 +63,28 @@ func setStartupAccounts(doc map[string]json.RawMessage, initial map[string][]jso
 	return err
 }
 
+func managedInbounds(doc map[string]json.RawMessage, exclude []string) ([]json.RawMessage, []inbound, error) {
+	var raw []json.RawMessage
+	if data, ok := doc["inbounds"]; ok {
+		if err := json.Unmarshal(data, &raw); err != nil {
+			return nil, nil, fmt.Errorf("%w: expected a native inbounds array", ErrInvalid)
+		}
+	}
+	excluded := make(map[string]bool, len(exclude))
+	for _, tag := range exclude {
+		excluded[tag] = true
+	}
+	parsed := make([]inbound, len(raw))
+	for idx, data := range raw {
+		in, err := decodeInbound(data, excluded)
+		if err != nil {
+			return nil, nil, fmt.Errorf("%w: inbound %d: %v", ErrInvalid, idx, err)
+		}
+		parsed[idx] = in
+	}
+	return raw, parsed, nil
+}
+
 func decodeInbound(raw json.RawMessage, excluded map[string]bool) (inbound, error) {
 	fields, err := Object(raw)
 	if err != nil {
@@ -93,6 +102,7 @@ func decodeInbound(raw json.RawMessage, excluded map[string]bool) (inbound, erro
 		}
 	}
 	in.target.Excluded = excluded[in.target.Tag]
+	in.target.Protocol = strings.ToLower(in.target.Protocol)
 	if in.target.NativeField() == "" {
 		return in, nil
 	}
@@ -105,6 +115,7 @@ func decodeInbound(raw json.RawMessage, excluded map[string]bool) (inbound, erro
 		in.settings = make(map[string]json.RawMessage)
 	}
 	_ = json.Unmarshal(in.settings["method"], &in.target.Method)
+	_ = json.Unmarshal(in.settings["flow"], &in.target.Flow)
 	if strings.EqualFold(in.target.Protocol, "wireguard") {
 		if address, present := in.settings["address"]; present {
 			in.target.FilterPeerIPs = true

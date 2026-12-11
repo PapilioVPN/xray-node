@@ -110,3 +110,25 @@ the expvar HTTP body was at least 4,676 bytes and the native protobuf was at
 most 27 bytes, excluding transport framing. Native RPC p50 ranged from
 0.357 to 0.549 ms. The expvar fetch and decode ranged from 0.747 to 1.056 ms.
 This is a measurement of the internal native read path.
+
+## Account synchronization
+
+All three operations were compared to the official PasarGuard v0.5.7
+release with the same Xray executable. The fixture checks native users and
+child identity after credential rotation across every account family,
+WireGuard PSK clearing, a malformed WireGuard update, missing final chunks,
+out-of-order and repeated chunk indices, targeted removal, and an
+authoritative or empty replacement. The manually configured inbound survives.
+The random Shadowsocks 2022 placeholder is not an application account.
+
+With actual VLESS traffic, the Bridge also verifies unrelated and excluded
+accounts, a rejected snapshot, restoration after live edits, disconnect
+before chunk completion, and disconnect after a replacement was admitted.
+The native recovery fixture verifies that a live credential change is
+restored after the owned Xray process crashes.
+
+`BenchmarkLiveAssignmentPlan` compares identical native plans for 16,384
+users across 128 inbounds. Across five runs, an inbound-by-inbound scan
+took a median of 177.3 ms and the indexed plan took 41.6 ms, both allocating
+about 14.1 MB per operation. This compares local planning, not network or
+execution time.

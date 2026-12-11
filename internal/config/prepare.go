@@ -20,7 +20,21 @@ type Prepared struct {
 	ExcludedLatencyTags map[string]bool
 }
 
-func Prepare(raw string, initial map[string][]json.RawMessage, exclude []string, users []accounts.User, socket string) (Prepared, error) {
+type AccountSource struct {
+	Initial   map[string][]json.RawMessage
+	Exclude   []string
+	Users     []accounts.User
+	Overrides map[string][]json.RawMessage
+}
+
+func (a AccountSource) apply(doc map[string]json.RawMessage) error {
+	if err := setStartupAccounts(doc, a.Initial, a.Exclude, a.Users); err != nil {
+		return err
+	}
+	return setStartupAccounts(doc, a.Overrides, a.Exclude, nil)
+}
+
+func Prepare(raw string, source AccountSource, socket string) (Prepared, error) {
 	doc, err := Object([]byte(raw))
 	if err != nil {
 		return Prepared{}, fmt.Errorf("%w: config must be a JSON object", ErrInvalid)
@@ -39,7 +53,7 @@ func Prepare(raw string, initial map[string][]json.RawMessage, exclude []string,
 	if err != nil {
 		return Prepared{}, fmt.Errorf("%w: invalid log settings: %v", ErrInvalid, err)
 	}
-	if err := setStartupAccounts(doc, initial, exclude, users); err != nil {
+	if err := source.apply(doc); err != nil {
 		return Prepared{}, err
 	}
 	data, err := json.Marshal(doc)

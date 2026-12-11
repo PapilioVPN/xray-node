@@ -48,6 +48,29 @@ func multiUserGuard(method string) entry {
 	return entry{Email: "papiliovpn-placeholder", Password: base64.StdEncoding.EncodeToString(key[:shadowKeySize(method)])}
 }
 
+// A message with no key is an absent protocol assignment, as in PasarGuard.
+// A supplied key with invalid credentials is not an explicit removal.
+func invalidWireGuard(wg *WireGuard) bool {
+	if wg == nil || wg.PublicKey == "" {
+		return false
+	}
+	_, public := wireguardKey(wg.PublicKey)
+	if !public || len(wg.PeerIPs) == 0 {
+		return true
+	}
+	if wg.PreSharedKey != "" {
+		if _, ok := wireguardKey(wg.PreSharedKey); !ok {
+			return true
+		}
+	}
+	for _, cidr := range wg.PeerIPs {
+		if _, err := netip.ParsePrefix(cidr); err != nil {
+			return true
+		}
+	}
+	return false
+}
+
 func wireguardEntry(a entry, in Inbound, wg WireGuard) (entry, bool) {
 	var ok bool
 	a.PublicKey, ok = wireguardKey(wg.PublicKey)
@@ -85,7 +108,7 @@ func wireguardKey(encoded string) (string, bool) {
 	s := strings.TrimSpace(encoded)
 	if len(s) == 64 {
 		if _, err := hex.DecodeString(s); err == nil {
-			return s, true
+			return strings.ToLower(s), true
 		}
 	}
 	b, err := base64.StdEncoding.DecodeString(s)

@@ -15,6 +15,7 @@ import (
 
 	"github.com/PapilioVPN/xray-node/internal/accounts"
 	handler "github.com/xtls/xray-core/app/proxyman/command"
+	"github.com/xtls/xray-core/proxy/vless"
 )
 
 func TestNativeCrashRecoversAndStopEndsOwnership(t *testing.T) {
@@ -48,12 +49,19 @@ func TestNativeCrashRecoversAndStopEndsOwnership(t *testing.T) {
 		t.Fatal(err)
 	}
 	const email = "recovered@example.test"
+	const newID = "2c18bef1-8774-4eb6-a10c-e776a436e202"
 	first, err := m.Start(StartRequest{Config: string(payload), Users: []accounts.User{{
 		Email: email, Inbounds: []string{"service"},
 		Proxies: accounts.Proxies{VLESS: &accounts.VLESS{ID: "48db2773-f77c-4da9-be96-c9cd3a46cc10"}},
 	}}})
 	if err != nil {
 		t.Fatal(err)
+	}
+	if same, err := m.SyncUser(ctx, accounts.User{
+		Email: email, Inbounds: []string{"service"},
+		Proxies: accounts.Proxies{VLESS: &accounts.VLESS{ID: newID}},
+	}); err != nil || same.ExecutionID != first.ExecutionID {
+		t.Fatalf("update before crash: %+v %v", same, err)
 	}
 	logs, err := m.Logs()
 	if err != nil {
@@ -96,6 +104,10 @@ func TestNativeCrashRecoversAndStopEndsOwnership(t *testing.T) {
 	result, err := handler.NewHandlerServiceClient(m.snapshot().conn).GetInboundUsers(ctx, &handler.GetInboundUserRequest{Tag: "service"})
 	if err != nil || len(result.GetUsers()) != 1 || result.Users[0].GetEmail() != email {
 		t.Fatalf("account not restored: %v", err)
+	}
+	native, err := result.Users[0].GetAccount().GetInstance()
+	if a, ok := native.(*vless.Account); err != nil || !ok || a.GetId() != newID {
+		t.Fatalf("live account update was not restored: %v", err)
 	}
 	if err := m.Stop(); err != nil {
 		t.Fatal(err)

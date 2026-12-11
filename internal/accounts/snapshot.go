@@ -3,6 +3,7 @@ package accounts
 import (
 	"encoding/json"
 	"net/netip"
+	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -13,6 +14,7 @@ type Inbound struct {
 	Tag           string
 	Protocol      string
 	Method        string
+	Flow          string
 	Addresses     []netip.Prefix
 	FilterPeerIPs bool
 	Excluded      bool
@@ -44,6 +46,13 @@ type entry struct {
 	PublicKey    string   `json:"publicKey,omitempty"`
 	PreSharedKey string   `json:"preSharedKey,omitempty"`
 	AllowedIPs   []string `json:"allowedIPs,omitempty"`
+}
+
+func (a entry) equal(b entry) bool {
+	return a.Email == b.Email && a.Level == b.Level && a.ID == b.ID && a.Flow == b.Flow &&
+		a.Password == b.Password && a.Method == b.Method && a.Auth == b.Auth && a.Pass == b.Pass &&
+		a.PublicKey == b.PublicKey && a.PreSharedKey == b.PreSharedKey &&
+		slices.Equal(a.AllowedIPs, b.AllowedIPs)
 }
 
 type selected struct {

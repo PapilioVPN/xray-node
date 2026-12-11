@@ -19,6 +19,7 @@ import (
 
 	"github.com/PapilioVPN/xray-node/internal/accounts"
 	handler "github.com/xtls/xray-core/app/proxyman/command"
+	"github.com/xtls/xray-core/common/protocol"
 	hysteria "github.com/xtls/xray-core/proxy/hysteria/account"
 	"github.com/xtls/xray-core/proxy/masque"
 	"github.com/xtls/xray-core/proxy/shadowsocks"
@@ -150,6 +151,35 @@ func TestNativeStartupAccounts(t *testing.T) {
 			if err != nil || !ok || !spec.assert(message) {
 				t.Errorf("native account did not match (%T): %v", instance, err)
 			}
+
+			// Live removal and re-add must use the same credentials as native
+			// startup, and neither live path should replace the process.
+			readUser := func() *protocol.User {
+				t.Helper()
+				current := m.snapshot()
+				result, err := handler.NewHandlerServiceClient(current.conn).GetInboundUsers(testCtx, &handler.GetInboundUserRequest{Tag: spec.tag, Email: email})
+				if err != nil || len(result.GetUsers()) != 1 {
+					t.Fatalf("read native account: %v", err)
+				}
+				return result.Users[0]
+			}
+			absent := accounts.User{Email: email}
+			if same, err := m.SyncUser(testCtx, absent); err != nil || same.ExecutionID != info.ExecutionID || readUser().GetEmail() != "" {
+				t.Fatalf("live removal: %+v, %v", same, err)
+			}
+			if same, err := m.SyncUser(testCtx, user); err != nil || same.ExecutionID != info.ExecutionID || !proto.Equal(readUser(), users.Users[0]) {
+				t.Fatalf("live add differs from startup: %+v, %v", same, err)
+			}
+			if same, err := m.SyncUserBatch(testCtx, []accounts.User{absent}); err != nil || same.ExecutionID != info.ExecutionID || readUser().GetEmail() != "" {
+				t.Fatalf("batch removal: %+v, %v", same, err)
+			}
+			if same, err := m.SyncUserBatch(testCtx, []accounts.User{user}); err != nil || same.ExecutionID != info.ExecutionID || !proto.Equal(readUser(), users.Users[0]) {
+				t.Fatalf("batch add differs from startup: %+v, %v", same, err)
+			}
+			if next, err := m.SyncUsers(testCtx, []accounts.User{user}); err != nil || next.ExecutionID == info.ExecutionID || !proto.Equal(readUser(), users.Users[0]) {
+				t.Fatalf("replacement differs from startup: %+v, %v", next, err)
+			}
+
 		})
 	}
 }

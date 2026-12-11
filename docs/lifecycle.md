@@ -62,8 +62,7 @@ file, Node appends the corresponding records from that same feed. Native log
 level and `none` settings remain in effect. Log replay retains up to 10,000
 records within an 8 MiB data budget. Long lines may be fragmented.
 Each event includes `sequence` and `detail`; a slow reader that falls behind
-gets `{"code":"log_lag"}`. The stream follows automatic recovery. A Stop or
-explicit replacement ends it with `{"end":true}`. Close it when no longer
+gets `{"code":"log_lag"}`. The stream follows automatic recovery. An explicit Stop or replacement through Start ends it with `{"end":true}`. Close it when no longer
 needed. Reconnect after an explicit replacement.
 
 Automatic recovery and Stop clean up filesystem sockets confirmed to have

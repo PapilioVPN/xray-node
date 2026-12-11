@@ -51,7 +51,7 @@ func (m *Manager) maintain() {
 		m.control.Lock()
 		if m.ctx.Err() == nil && m.desired && m.snapshot() == p {
 			if m.leaseExpired() {
-				m.desired, m.active = false, StartRequest{}
+				m.desired, m.active, m.roster = false, StartRequest{}, nil
 				m.setLease(0)
 				_ = m.stopCurrent()
 				m.closeLogs()
@@ -64,7 +64,7 @@ func (m *Manager) maintain() {
 				if p == nil || p.exited() || !healthy(m.ctx, p) {
 					ctx, cancel := context.WithTimeout(m.ctx, recoveryLimit)
 					// Automatic recovery is not contact from the client.
-					_, _ = m.replace(ctx, m.active, true)
+					_, _ = m.replace(ctx, m.recoveryRequest(), true)
 					cancel()
 				}
 			}
