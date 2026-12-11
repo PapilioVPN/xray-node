@@ -18,6 +18,7 @@ import (
 	"github.com/PapilioVPN/xray-node/internal/stats"
 
 	observatory "github.com/xtls/xray-core/app/observatory/command"
+	routes "github.com/xtls/xray-core/app/router/command"
 	"github.com/xtls/xray-core/app/stats/command"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/backoff"
@@ -31,6 +32,7 @@ type process struct {
 	logs                *logstream.Buffer
 	conn                *grpc.ClientConn
 	stats               command.StatsServiceClient
+	routes              routes.RoutingServiceClient
 	observatory         observatory.ObservatoryServiceClient
 	excludedLatencyTags map[string]bool
 	id                  string
@@ -86,7 +88,7 @@ func spawn(settings Settings, dir string, native config.Prepared, id string, log
 	}
 
 	p := &process{cmd: cmd, done: make(chan struct{}), logs: logs,
-		conn: conn, stats: command.NewStatsServiceClient(conn), id: id, binary: binary}
+		conn: conn, stats: command.NewStatsServiceClient(conn), routes: routes.NewRoutingServiceClient(conn), id: id, binary: binary}
 	p.excludedLatencyTags = native.ExcludedLatencyTags
 	if native.Observatory {
 		p.observatory = observatory.NewObservatoryServiceClient(conn)

@@ -13,6 +13,7 @@ func Handler(manager *lifecycle.Manager) http.Handler {
 	mux := http.NewServeMux()
 	registerStats(mux, manager)
 	registerUsers(mux, manager)
+	registerRouting(mux, manager)
 	mux.HandleFunc("POST /v1/start", func(w http.ResponseWriter, r *http.Request) {
 		var req lifecycle.StartRequest
 		if !decodeCommand(w, r, &req) || r.Context().Err() != nil {

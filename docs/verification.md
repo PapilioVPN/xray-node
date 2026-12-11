@@ -1,4 +1,18 @@
-# Lifecycle verification
+# Verification
+
+The milestone covers the 19 operations in
+[PasarGuard Node v0.5.7](https://github.com/PasarGuard/node/blob/739eab94a9343d9f0035baf7162796844109f4c4/common/service.proto)
+for Xray. This project has its own typed Unix API and Bridge. It is not a
+drop-in replacement for the reference's REST or gRPC wire protocol.
+
+| Capability | Reference operations verified |
+| --- | --- |
+| Lifecycle | Start, Stop, GetBaseInfo, GetLogs |
+| Statistics | GetSystemStats, GetBackendStats, GetStats, GetUserOnlineStats, GetUserOnlineIpListStats, GetOutboundsLatency |
+| Accounts | SyncUser, SyncUsers, SyncUsersChunked |
+| Routing | ListRoutingRules, GetBalancerInfo, TestRoute, AddRoutingRule, RemoveRoutingRule, OverrideBalancerTarget |
+
+## Lifecycle
 
 The Go daemon and the separate Bridge test use Xray Core 26.10.21 built from
 `1b1647cd9ddf` with Go 1.27.3. The Bridge test starts the executable, verifies
@@ -132,3 +146,26 @@ users across 128 inbounds. Across five runs, an inbound-by-inbound scan
 took a median of 177.3 ms and the indexed plan took 41.6 ms, both allocating
 about 14.1 MB per operation. This compares local planning, not network or
 execution time.
+
+## Routing
+
+The routing fixture exercises all six PasarGuard v0.5.7 operations with the
+same pinned native binary on both sides. It checks ordered and unnamed
+rules, balancer candidates and override clearing, TCP and UDP test context,
+field selectors, missing matches, duplicate rejection, reset atomicity,
+attachment, and crash recovery. Real loopback traffic verifies override,
+append, removal, reset, and a rule backed by an external GeoSite asset.
+
+The comparison excludes only PasarGuard's own synthetic API transport rule,
+which the Xray Node private listener does not use. Unordered native balancer
+candidates are compared as sets. The versioned HTTP error codes need not
+equal the reference transport status to report the same native rejection.
+
+For one asset-free rule, the native file converter, the pipe converter, and
+the official in-process Xray builder emitted equal protobufs. In five
+local runs, the median compile time was 15.62 ms with the file converter,
+15.95 ms with the pipe converter, and 24.9 µs with the in-process builder.
+This isolates compilation, not a comparison of complete remote requests.
+The pipe path avoids temporary config files but did not make the subprocess
+faster in this fixture. It preserves the installed executable's asset
+resolution for asset-backed rules and full native reloads.

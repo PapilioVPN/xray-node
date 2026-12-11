@@ -39,6 +39,8 @@ Read [traffic, runtime, online addresses and outbound latency](docs/statistics.m
 
 See [account synchronization](docs/accounts.md) for live changes, indexed batches and full snapshots.
 
+See [live routing](docs/routing.md) for rule and balancer management.
+
 ## License
 
 [GNU General Public License version 3](LICENSE)

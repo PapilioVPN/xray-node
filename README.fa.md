@@ -40,6 +40,8 @@ curl --unix-socket "$runtime_dir/node.sock" -H 'Content-Type: application/json' 
 
 برای تغییر زندهٔ کاربر، به‌روزرسانی تکه‌ای و جایگزینی کامل، [مستند همگام‌سازی کاربران](docs/accounts.md) را ببینید.
 
+برای مدیریت زندهٔ قواعد و متعادل‌کننده‌ها، [مستند مسیریابی](docs/routing.md) را ببینید.
+
 ## مجوز
 
 [GNU General Public License version 3](LICENSE)

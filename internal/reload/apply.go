@@ -3,9 +3,11 @@ package reload
 import (
 	"context"
 
+	"github.com/PapilioVPN/xray-node/internal/routing"
+
 	handler "github.com/xtls/xray-core/app/proxyman/command"
 	"github.com/xtls/xray-core/app/router"
-	routing "github.com/xtls/xray-core/app/router/command"
+	native "github.com/xtls/xray-core/app/router/command"
 	"github.com/xtls/xray-core/common/serial"
 	"github.com/xtls/xray-core/core"
 	"google.golang.org/grpc"
@@ -50,8 +52,8 @@ func (plan ChangeSet) Apply(ctx context.Context, conn *grpc.ClientConn, compiled
 		}
 	}
 	if rules != nil {
-		client := routing.NewRoutingServiceClient(conn)
-		if _, err := client.AddRule(ctx, &routing.AddRuleRequest{Config: rules}); err != nil {
+		client := routing.Target{Service: native.NewRoutingServiceClient(conn)}
+		if err := client.Add(ctx, rules, true); err != nil {
 			return false
 		}
 	}
