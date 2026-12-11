@@ -40,3 +40,7 @@ Successful writes return HTTP 204. A duplicate named rule or a rejected
 reset leaves the previous table intact. Do not retry an interrupted write
 blindly. Read the current rules or balancer first if the outcome is
 unconfirmed.
+
+When selectors exclude the network, the result omits it. A selected network
+that Xray does not know is reported as **unknown**. An empty selector list
+uses the native default projection.

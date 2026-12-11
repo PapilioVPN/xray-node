@@ -44,7 +44,7 @@ type Route struct {
 	OutboundTag       string   `json:"outbound_tag"`
 	OutboundGroupTags []string `json:"outbound_group_tags"`
 	InboundTag        string   `json:"inbound_tag"`
-	Network           string   `json:"network"`
+	Network           string   `json:"network,omitempty"`
 	TargetDomain      string   `json:"target_domain"`
 }
 
@@ -118,6 +118,24 @@ func (t Target) Test(ctx context.Context, req TestRequest) (Route, error) {
 	if err := t.alive(); err != nil {
 		return Route{}, err
 	}
-	return Route{ExecutionID: t.ExecutionID, OutboundTag: result.GetOutboundTag(), OutboundGroupTags: result.GetOutboundGroupTags(),
-		InboundTag: result.GetInboundTag(), Network: strings.ToLower(result.GetNetwork().String()), TargetDomain: result.GetTargetDomain()}, nil
+	out := Route{ExecutionID: t.ExecutionID, OutboundTag: result.GetOutboundTag(), OutboundGroupTags: result.GetOutboundGroupTags(),
+		InboundTag: result.GetInboundTag(), TargetDomain: result.GetTargetDomain()}
+	if networkSelected(req.FieldSelectors) {
+		out.Network = strings.ToLower(result.GetNetwork().String())
+	}
+	return out, nil
+}
+
+// Match Xray's prefix selectors. Its non-optional network enum cannot
+// distinguish an unselected field from a selected unknown value on its own.
+func networkSelected(selectors []string) bool {
+	if len(selectors) == 0 {
+		return true
+	}
+	for _, selector := range selectors {
+		if strings.HasPrefix("network", selector) {
+			return true
+		}
+	}
+	return false
 }

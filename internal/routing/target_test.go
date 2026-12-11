@@ -39,7 +39,7 @@ func TestRouteForwardsNativeContextAndSelectors(t *testing.T) {
 		Attributes: map[string]string{"fixture": "value"}, FieldSelectors: []string{"outbound"}, PublishResult: true,
 	}
 	out, err := target.Test(t.Context(), want)
-	if err != nil || out.OutboundTag != "local" || out.ExecutionID != "borrowed" {
+	if err != nil || out.OutboundTag != "local" || out.ExecutionID != "borrowed" || out.Network != "" {
 		t.Fatalf("native route: %+v, %v", out, err)
 	}
 	ctx := r.test.GetRoutingContext()
