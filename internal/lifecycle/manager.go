@@ -114,17 +114,21 @@ func (m *Manager) Start(r StartRequest) (Info, error) {
 	if m.ctx.Err() != nil {
 		return Info{}, ErrClosed
 	}
-	if r.KeepAlive > maxLease {
-		return Info{}, fmt.Errorf("%w: keep-alive cannot be represented as a duration", config.ErrInvalid)
+	if err := validateLease(r); err != nil {
+		return Info{}, err
 	}
 	ctx, cancel := context.WithTimeout(m.ctx, startLimit)
 	defer cancel()
-	if p := m.snapshot(); p != nil && !p.Exited() {
+	p := m.snapshot()
+	var liveAttempt bool
+	if p != nil && !p.Exited() {
 		if healthy(ctx, p) {
 			same := r.sameConfig(m.active)
 			if !same {
 				excluded, err := config.LatencyExclusions(r.Config)
-				same = err == nil && m.tryLive(ctx, p, r)
+				if err == nil {
+					same, liveAttempt = m.tryLive(ctx, p, r)
+				}
 				if same {
 					m.mu.Lock()
 					m.excludedLatencyTags = excluded
@@ -143,6 +147,11 @@ func (m *Manager) Start(r StartRequest) (Info, error) {
 	info, err := m.replace(ctx, r, false)
 	if err == nil {
 		m.setLease(r.KeepAlive)
+	} else if p != nil && (m.snapshot() != p || liveAttempt) {
+		// Capture live account changes only after retirement or an
+		// unconfirmed live mutation. Otherwise preflight rejection leaves
+		// the previous execution and roster untouched.
+		err = m.restorePrevious(m.recoveryRequest(), err)
 	}
 	return info, err
 }
@@ -160,6 +169,15 @@ func (m *Manager) replace(ctx context.Context, r StartRequest, recovering bool) 
 		os.RemoveAll(dir)
 		return Info{}, err
 	}
+	settings := m.executionSettings()
+	if !recovering {
+		if old := m.snapshot(); old != nil && !old.Exited() {
+			if err := execution.Validate(ctx, settings, native); err != nil {
+				os.RemoveAll(dir)
+				return Info{}, err
+			}
+		}
+	}
 	watch, err := fsnotify.NewWatcher()
 	if err != nil {
 		os.RemoveAll(dir)
@@ -167,6 +185,10 @@ func (m *Manager) replace(ctx context.Context, r StartRequest, recovering bool) 
 	}
 	defer watch.Close()
 	if err := watch.Add(dir); err != nil {
+		os.RemoveAll(dir)
+		return Info{}, err
+	}
+	if err := ctx.Err(); err != nil {
 		os.RemoveAll(dir)
 		return Info{}, err
 	}
@@ -184,7 +206,6 @@ func (m *Manager) replace(ctx context.Context, r StartRequest, recovering bool) 
 	if m.logs == nil {
 		m.logs = logstream.New()
 	}
-	settings := execution.Settings{Binary: m.settings.Binary, WorkDir: m.settings.WorkDir, Assets: m.settings.Assets}
 	p, err := execution.Start(ctx, watch, settings, dir, native, rand.Text(), m.logs)
 	if err != nil {
 		return Info{}, err

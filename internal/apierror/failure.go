@@ -8,6 +8,7 @@ import (
 
 	"github.com/PapilioVPN/xray-node/internal/compiler"
 	"github.com/PapilioVPN/xray-node/internal/config"
+	"github.com/PapilioVPN/xray-node/internal/inventory"
 	"github.com/PapilioVPN/xray-node/internal/lifecycle"
 	"github.com/PapilioVPN/xray-node/internal/routing"
 	"github.com/PapilioVPN/xray-node/internal/stats"
@@ -23,12 +24,29 @@ type Failure struct {
 
 func Start(err error) Failure {
 	switch {
+	case errors.Is(err, lifecycle.ErrRollbackFailed):
+		return Failure{http.StatusBadGateway, "rollback_failed"}
+	case errors.Is(err, context.DeadlineExceeded):
+		return Failure{http.StatusGatewayTimeout, "start_timed_out"}
 	case errors.Is(err, config.ErrInvalid):
 		return Failure{http.StatusBadRequest, "invalid_config"}
 	case errors.Is(err, lifecycle.ErrClosed):
 		return Failure{http.StatusServiceUnavailable, "closed"}
 	default:
 		return Failure{http.StatusBadGateway, "start_failed"}
+	}
+}
+
+func Validation(err error) Failure {
+	switch {
+	case errors.Is(err, config.ErrInvalid):
+		return Failure{http.StatusBadRequest, "invalid_config"}
+	case errors.Is(err, lifecycle.ErrClosed):
+		return Failure{http.StatusServiceUnavailable, "closed"}
+	case errors.Is(err, context.DeadlineExceeded):
+		return Failure{http.StatusGatewayTimeout, "validation_timed_out"}
+	default:
+		return Failure{http.StatusBadGateway, "validation_failed"}
 	}
 }
 
@@ -96,5 +114,24 @@ func Stats(err error) Failure {
 		return Failure{http.StatusGatewayTimeout, "stats_timed_out"}
 	default:
 		return Failure{http.StatusBadGateway, "stats_unavailable"}
+	}
+}
+
+func Inventory(err error) Failure {
+	switch {
+	case errors.Is(err, inventory.ErrInvalidSelection):
+		return Failure{http.StatusBadRequest, "invalid_selection"}
+	case errors.Is(err, inventory.ErrInboundNotFound):
+		return Failure{http.StatusNotFound, "inbound_not_found"}
+	case errors.Is(err, inventory.ErrUnsupported):
+		return Failure{http.StatusNotImplemented, "user_management_unsupported"}
+	case errors.Is(err, inventory.ErrExecutionChanged):
+		return Failure{http.StatusConflict, "execution_changed"}
+	case errors.Is(err, lifecycle.ErrNotRunning):
+		return Failure{http.StatusConflict, "not_running"}
+	case status.Code(err) == codes.DeadlineExceeded, errors.Is(err, context.DeadlineExceeded):
+		return Failure{http.StatusGatewayTimeout, "inventory_timed_out"}
+	default:
+		return Failure{http.StatusBadGateway, "inventory_unavailable"}
 	}
 }

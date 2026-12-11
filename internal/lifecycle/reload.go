@@ -8,20 +8,23 @@ import (
 	"github.com/PapilioVPN/xray-node/internal/reload"
 )
 
-func (m *Manager) tryLive(ctx context.Context, p *execution.Process, r StartRequest) bool {
+func (m *Manager) tryLive(ctx context.Context, p *execution.Process, r StartRequest) (applied, attempted bool) {
 	if !slices.Equal(r.ExcludeInbounds, m.active.ExcludeInbounds) {
-		return false
+		return false, false
 	}
 	plan, ok := reload.Plan(m.active.Config, r.Config)
 	if !ok {
-		return false
+		return false, false
 	}
 	if plan.Empty() {
-		return true
+		return true, false
 	}
 	if !p.SameExecutable(m.settings.Binary) {
-		return false
+		return false, false
 	}
 	compiled, err := m.compiler().Compile(ctx, r.Config)
-	return err == nil && plan.Apply(ctx, p.Connection(), compiled)
+	if err != nil {
+		return false, false
+	}
+	return plan.Apply(ctx, p.Connection(), compiled), true
 }

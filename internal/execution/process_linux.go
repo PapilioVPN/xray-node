@@ -14,12 +14,14 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/xray-node/internal/config"
+	"github.com/PapilioVPN/xray-node/internal/inventory"
 	"github.com/PapilioVPN/xray-node/internal/logstream"
 	"github.com/PapilioVPN/xray-node/internal/routing"
 	"github.com/PapilioVPN/xray-node/internal/stats"
 	"github.com/fsnotify/fsnotify"
 
 	observatory "github.com/xtls/xray-core/app/observatory/command"
+	handler "github.com/xtls/xray-core/app/proxyman/command"
 	routes "github.com/xtls/xray-core/app/router/command"
 	"github.com/xtls/xray-core/app/stats/command"
 	"google.golang.org/grpc"
@@ -42,6 +44,7 @@ type Process struct {
 	logs           *logstream.Buffer
 	conn           *grpc.ClientConn
 	stats          command.StatsServiceClient
+	handlers       handler.HandlerServiceClient
 	routes         routes.RoutingServiceClient
 	observatory    observatory.ObservatoryServiceClient
 	id             string
@@ -67,6 +70,10 @@ func Start(ctx context.Context, watch *fsnotify.Watcher, settings Settings, dir 
 	}
 	p.inboundSockets = captureSockets(candidates)
 	return p, nil
+}
+
+func (p *Process) InventoryTarget() inventory.Target {
+	return inventory.Target{Service: p.handlers, ExecutionID: p.id, Done: p.done}
 }
 
 func (p *Process) RoutingTarget() routing.Target {
@@ -110,13 +117,9 @@ func spawn(settings Settings, dir string, native config.Prepared, id string, log
 	}
 
 	cmd := exec.Command(settings.Binary, "run", "-config", "stdin:", "-format", "json")
-	cmd.Dir = settings.WorkDir
+	settings.configure(cmd)
 	cmd.Stdin = bytes.NewReader(native.JSON)
 	cmd.Stdout, cmd.Stderr = writer, writer
-	cmd.WaitDelay = time.Second
-	if settings.Assets != "" {
-		cmd.Env = append(os.Environ(), "XRAY_LOCATION_ASSET="+settings.Assets)
-	}
 	files, err := logstream.OpenFiles(settings.WorkDir, native.AccessLog, native.ErrorLog)
 	if err != nil {
 		conn.Close()
@@ -131,7 +134,7 @@ func spawn(settings Settings, dir string, native config.Prepared, id string, log
 	}
 
 	p := &Process{cmd: cmd, done: make(chan struct{}), logs: logs,
-		conn: conn, stats: command.NewStatsServiceClient(conn), routes: routes.NewRoutingServiceClient(conn), id: id, binary: binary}
+		conn: conn, handlers: handler.NewHandlerServiceClient(conn), stats: command.NewStatsServiceClient(conn), routes: routes.NewRoutingServiceClient(conn), id: id, binary: binary}
 	if native.Observatory {
 		p.observatory = observatory.NewObservatoryServiceClient(conn)
 	}

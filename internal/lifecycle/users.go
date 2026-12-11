@@ -48,13 +48,19 @@ func (m *Manager) SyncUsers(ctx context.Context, users []accounts.User) (Info, e
 	if m.snapshot() == running && !running.Exited() {
 		return Info{}, failed
 	}
+	return Info{}, m.restorePrevious(prev, failed)
+}
+
+// restorePrevious reinstates the last accepted config after retirement or an unconfirmed live change.
+// The control path is still held and the original error remains inspectable.
+func (m *Manager) restorePrevious(prev StartRequest, failed error) error {
 	if m.ctx.Err() != nil {
-		return Info{}, errors.Join(failed, ErrClosed)
+		return errors.Join(failed, ErrClosed)
 	}
 	restore, cancel := context.WithTimeout(m.ctx, recoveryLimit)
 	defer cancel()
 	if _, err := m.replace(restore, prev, true); err != nil {
-		return Info{}, errors.Join(failed, fmt.Errorf("%w: %w", ErrRollbackFailed, err))
+		return errors.Join(failed, fmt.Errorf("%w: %w", ErrRollbackFailed, err))
 	}
-	return Info{}, failed
+	return failed
 }
