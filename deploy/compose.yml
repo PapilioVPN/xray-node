@@ -1,0 +1,16 @@
+services:
+  xray-node:
+    image: ${XRAY_NODE_IMAGE:?Set XRAY_NODE_IMAGE in .env}
+    user: "${XRAY_NODE_UID:-65532}:${XRAY_NODE_GID:-65532}"
+    platform: linux/amd64
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: ${XRAY_NODE_RUN_DIR:-./run}
+        target: /run/xray-node
+        bind:
+          create_host_path: false
