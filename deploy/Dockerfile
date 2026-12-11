@@ -6,4 +6,4 @@ COPY ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 USER 65532:65532
 WORKDIR /run/xray-node
 ENTRYPOINT ["/bin/xray-node"]
-CMD ["-xray", "/bin/xray", "-assets", "/usr/local/share/xray", "-socket", "/run/xray-node/node.sock"]
+CMD ["-xray", "/bin/xray", "-assets", "/usr/local/share/xray", "-socket", "/run/xray-node/node.sock", "-grpc-socket", "/run/xray-node/node-grpc.sock"]

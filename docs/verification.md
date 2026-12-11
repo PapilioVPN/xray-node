@@ -169,3 +169,30 @@ This isolates compilation, not a comparison of complete remote requests.
 The pipe path avoids temporary config files but did not make the subprocess
 faster in this fixture. It preserves the installed executable's asset
 resolution for asset-backed rules and full native reloads.
+
+## Management gRPC
+
+The [PasarGuard v0.5.7 service contract](https://github.com/PasarGuard/node/blob/739eab94a9343d9f0035baf7162796844109f4c4/common/service.proto)
+is the operation reference. All 19 Xray management operations share their
+existing owners with HTTP. The independent Main Node owns host statistics.
+The contract preserves the execution ID, read/reset distinction and the
+presence of an account snapshot. The packaged smoke test starts real Xray
+over gRPC, reads its execution over HTTP and stops it. The Bridge integration
+suite exercises the same public operations against both transports.
+
+For indexed live updates, the
+[reference batch algorithm](https://github.com/PasarGuard/node/blob/739eab94a9343d9f0035baf7162796844109f4c4/controller/users_chunk.go)
+buffers chunks, orders them by index and validates the complete sequence
+before applying any changes. Both transports retain that behavior, including
+the order of duplicate indices. The Node version takes ownership of decoded
+slices instead of copying each first chunk, reuses the buffer for one chunk,
+and allocates the assembled list once for larger batches.
+
+The assembly-only benchmark on Linux amd64 used 256 accounts per chunk,
+comparing the reference append pattern ported to identical Node account
+values against the selected implementation. With 64 chunks it measured
+about 10.16 MB versus 1.58 MB allocated per operation, and 87 versus 10
+allocations. This excludes wire decoding, Xray calls and network latency.
+It is not a claim that the gRPC transport itself is faster than HTTP.
+
+    go test ./internal/accounts -run '^TestChunk' -bench '^BenchmarkChunks$' -benchmem -count=3

@@ -13,3 +13,4 @@ curl=(curl -fsS --max-time 15 --unix-socket "$socket")
 "${curl[@]}" http://localhost/v1/stats/runtime | jq -e '.num_goroutine > 0' >/dev/null
 "${curl[@]}" -X POST http://localhost/v1/stop
 "${curl[@]}" http://localhost/v1/info | jq -e '.started == false' >/dev/null
+XRAY_NODE_PACKAGE_RUNTIME="$dir" go test -count=1 -run '^TestPackagedTransports$' ./internal/grpcapi

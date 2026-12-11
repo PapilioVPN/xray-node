@@ -8,4 +8,4 @@ if [[ ! -d $runtime ]]; then
   install -d -m 0700 -- "$runtime"
 fi
 exec "$bundle/bin/xray-node" -xray "$bundle/bin/xray" -assets "$bundle/share/xray" \
-  -socket "$runtime/node.sock" "$@"
+  -socket "$runtime/node.sock" -grpc-socket "$runtime/node-grpc.sock" "$@"

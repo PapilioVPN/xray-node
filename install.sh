@@ -264,7 +264,7 @@ main() {
   [[ "$directory" == /* && "$directory" != / && $(realpath -m -- "$directory") == "$directory" ]] ||
     fail 'Choose a canonical absolute installation path without symbolic links.'
   socket=$directory/run/node.sock
-  [[ $(printf '%s' "$socket" | wc -c) -le 107 ]] || fail 'The installation path is too long for the Unix management socket.'
+  [[ $(printf '%s' "$directory/run/node-grpc.sock" | wc -c) -le 107 ]] || fail 'The installation path is too long for the Unix management socket.'
   run_uid=${SUDO_UID:-$EUID}
   run_gid=${SUDO_GID:-$(id -g)}
   if (( run_uid == 0 )); then run_uid=65532; run_gid=65532; fi
