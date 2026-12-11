@@ -26,7 +26,7 @@
 در Linux amd64، نصب‌کنندهٔ همین نسخه را اجرا کنید. نصب‌کننده Docker Compose را آماده می‌کند، بسته را بررسی می‌کند و رابط مدیریت را بالا می‌آورد. بسته شامل Xray Core و داده‌های GeoIP و GeoSite است.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.3/xray-node-0.1.0-alpha.3-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v1.0.0/xray-node-1.0.0-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
 ```
 
 برای ساخت بستهٔ محلی یا اجرا بدون Docker، [راهنمای نصب](docs/install.md) را ببینید.

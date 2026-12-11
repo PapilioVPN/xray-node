@@ -20,7 +20,7 @@ import (
 	"google.golang.org/grpc"
 )
 
-const version = "0.1.0-alpha.3"
+const version = "1.0.0"
 
 func main() {
 	var settings lifecycle.Settings

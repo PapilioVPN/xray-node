@@ -24,7 +24,7 @@
 На Linux amd64 запустите установщик этой версии. Установщик настраивает Docker Compose, проверяет архив и запускает API управления. Пакет включает Xray Core и данные GeoIP и GeoSite.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.3/xray-node-0.1.0-alpha.3-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v1.0.0/xray-node-1.0.0-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
 ```
 
 Сборка локального пакета и запуск без Docker описаны в [руководстве по установке](docs/install.md).

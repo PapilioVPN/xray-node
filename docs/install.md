@@ -7,20 +7,20 @@ Xray Core 26.10.21, and GeoIP and GeoSite data. Go is not needed on the target
 server. The installer uses the local Docker daemon and starts the service with
 Docker Compose.
 
-Download the matching files from the [release page](https://github.com/PapilioVPN/xray-node/releases/tag/v0.1.0-alpha.3) for offline installation. To build and test the package from a Linux amd64 checkout with Go 1.27.3, Docker with Compose, curl, unzip and jq:
+Download the matching files from the [release page](https://github.com/PapilioVPN/xray-node/releases/tag/v1.0.0) for offline installation. To build and test the package from a Linux amd64 checkout with Go 1.27.3, Docker with Compose, curl, unzip and jq:
 
     bash scripts/ci/package.sh
 
 Put these three files from the release or **dist/** in the same directory on the target server:
 
-- **xray-node-0.1.0-alpha.3-linux-amd64-install.sh**
-- **xray-node-0.1.0-alpha.3-linux-amd64.tar.gz**
-- **xray-node-0.1.0-alpha.3-linux-amd64.tar.gz.sha256**
+- **xray-node-1.0.0-linux-amd64-install.sh**
+- **xray-node-1.0.0-linux-amd64.tar.gz**
+- **xray-node-1.0.0-linux-amd64.tar.gz.sha256**
 
 To verify the copied installer as well, copy its **.sha256** file and run
-**sha256sum -c xray-node-0.1.0-alpha.3-linux-amd64-install.sh.sha256**.
+**sha256sum -c xray-node-1.0.0-linux-amd64-install.sh.sha256**.
 
-    sudo bash xray-node-0.1.0-alpha.3-linux-amd64-install.sh --yes --archive xray-node-0.1.0-alpha.3-linux-amd64.tar.gz
+    sudo bash xray-node-1.0.0-linux-amd64-install.sh --yes --archive xray-node-1.0.0-linux-amd64.tar.gz
 
 The installer uses **/opt/papiliovpn-xray-node**. To use an existing local Docker
 daemon without sudo, pass **--directory** with a writable absolute path. The
@@ -31,6 +31,18 @@ restores the previous container configuration if a replacement fails to start.
 The management socket is private to the service user. With sudo, the installer
 uses the invoking user's UID and GID for the container. If run directly as root,
 it uses UID and GID 65532. No management TCP port is opened.
+
+## Version 1 compatibility
+
+The supported release platform is Linux amd64. The compatibility baseline
+is the documented HTTP **/v1** and management gRPC **nodev1** contracts.
+The container and standalone packages expose the same API. Xray's native
+configuration and private control socket are separate from that contract.
+
+An existing alpha installation can use the new version's installer with the
+same installation directory. The installer preserves **compose.override.yml**.
+Reissue **Start** after the management service is replaced if the core should
+be running.
 
 ## Management gRPC
 
@@ -58,7 +70,7 @@ The **-native.tar.gz** package has the Node executable, the pinned Xray
 executable, GeoIP and GeoSite data, and a launcher. Verify and extract it, then
 start both from the extracted directory:
 
-    bundle=xray-node-0.1.0-alpha.3-linux-amd64-native.tar.gz
+    bundle=xray-node-1.0.0-linux-amd64-native.tar.gz
     sha256sum -c "$bundle.sha256"
     tar -xzf "$bundle"
     cd xray-node

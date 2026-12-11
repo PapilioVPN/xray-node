@@ -24,7 +24,7 @@
 在 Linux amd64 上，运行此版本的安装脚本。脚本会准备 Docker Compose、验证安装包并启动管理 API。安装包包含 Xray Core 及其 GeoIP 和 GeoSite 数据。
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.3/xray-node-0.1.0-alpha.3-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v1.0.0/xray-node-1.0.0-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
 ```
 
 有关构建本地安装包或不使用 Docker 的运行方式，请参阅[安装指南](docs/install.md)。
