@@ -17,13 +17,14 @@
 
 Read the [installation guide](docs/install.md) and the APIs for [lifecycle and logs](docs/lifecycle.md), [statistics](docs/statistics.md), [accounts](docs/accounts.md), and [routing](docs/routing.md).
 For the management gRPC socket and its versioned contract, see [gRPC](docs/grpc.md).
+For safe configuration validation and native tags and account inventory, see [inventory](docs/inventory.md).
 
 ## One-Click Installation
 
 On Linux amd64, run the versioned release installer. It sets up Docker Compose, verifies the archive, and starts the management API. The package includes Xray Core and its GeoIP and GeoSite data.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.2/xray-node-0.1.0-alpha.2-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.3/xray-node-0.1.0-alpha.3-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
 ```
 
 See the [installation guide](docs/install.md) for building the local package or running without Docker.

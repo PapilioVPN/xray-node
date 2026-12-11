@@ -17,13 +17,14 @@
 
 参阅[安装指南](docs/install.md)，以及[运行与日志](docs/lifecycle.md)、[统计](docs/statistics.md)、[账户](docs/accounts.md)和[路由](docs/routing.md)接口。
 管理 gRPC 套接字和版本化协议见 [gRPC 指南](docs/grpc.md)。
+配置验证、运行中的处理器及账户查询见[清单指南](docs/inventory.md)。
 
 ## 一键安装
 
 在 Linux amd64 上，运行此版本的安装脚本。脚本会准备 Docker Compose、验证安装包并启动管理 API。安装包包含 Xray Core 及其 GeoIP 和 GeoSite 数据。
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.2/xray-node-0.1.0-alpha.2-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.3/xray-node-0.1.0-alpha.3-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
 ```
 
 有关构建本地安装包或不使用 Docker 的运行方式，请参阅[安装指南](docs/install.md)。

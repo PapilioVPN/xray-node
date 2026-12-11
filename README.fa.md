@@ -19,13 +19,14 @@
 
 [راهنمای نصب](docs/install.md) و مستندات [چرخهٔ اجرا و لاگ](docs/lifecycle.md)، [آمار](docs/statistics.md)، [حساب‌ها](docs/accounts.md) و [مسیریابی](docs/routing.md) را ببینید.
 برای سوکت gRPC مدیریتی و قرارداد نسخه‌دارش، [راهنمای gRPC](docs/grpc.md) را ببینید.
+برای اعتبارسنجی config و خواندن tagها و وضعیت عضویت حساب‌ها، [راهنمای inventory](docs/inventory.md) را ببینید.
 
 ## نصب یک‌خطی
 
 در Linux amd64، نصب‌کنندهٔ همین نسخه را اجرا کنید. نصب‌کننده Docker Compose را آماده می‌کند، بسته را بررسی می‌کند و رابط مدیریت را بالا می‌آورد. بسته شامل Xray Core و داده‌های GeoIP و GeoSite است.
 
 ```bash
-(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.2/xray-node-0.1.0-alpha.2-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.3/xray-node-0.1.0-alpha.3-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
 ```
 
 برای ساخت بستهٔ محلی یا اجرا بدون Docker، [راهنمای نصب](docs/install.md) را ببینید.
