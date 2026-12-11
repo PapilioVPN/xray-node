@@ -4,43 +4,34 @@
     <img src="assets/banner-light.png" width="100%" alt="PapilioVPN Xray Node">
   </picture>
   <h1>Xray Node</h1>
-  <p lang="fa" dir="rtl">پروژهٔ مستقل برای مدیریت هستهٔ Xray.</p>
-  <p><a href="#quickstart">شروع سریع</a> · <a href="docs/lifecycle.md">قرارداد API</a> · <a href="CONTRIBUTING.md">مشارکت</a> · <a href="README.md" lang="en">English</a> · <strong lang="fa">فارسی</strong></p>
+  <p lang="fa" dir="rtl">مدیریت Xray Core از طریق رابط محلی و خصوصی.</p>
+  <p align="center">
+    <a href="README.md" lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</a> ·
+    <strong lang="fa"><img src="assets/flags/ir-lion-and-sun.svg" width="24" alt=""> فارسی</strong> ·
+    <a href="README.ru.md" lang="ru"><img src="assets/flags/ru.svg" width="24" alt=""> Русский</a> ·
+    <a href="README.zh-CN.md" lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</a>
+  </p>
 </div>
 
 <div dir="rtl" lang="fa">
 
-<a name="quickstart"></a>
+## مستندات
 
-## شروع سریع
+[راهنمای نصب](docs/install.md) و مستندات [چرخهٔ اجرا و لاگ](docs/lifecycle.md)، [آمار](docs/statistics.md)، [حساب‌ها](docs/accounts.md) و [مسیریابی](docs/routing.md) را ببینید.
 
-روی لینوکس با Go 1.27.3 یا جدیدتر بسازید و مسیر مطلق Xray Core 26.10.21 را
-بدهید. مسیر دایرکتوری چاپ‌شده را برای دستور بعدی نگه دارید.
+## نصب یک‌خطی
 
-```sh
-go build -o bin/xray-node ./cmd/xray-node
-runtime_dir="$(mktemp -d)"
-printf '%s\n' "$runtime_dir"
-bin/xray-node -xray /absolute/path/to/xray -socket "$runtime_dir/node.sock"
+در Linux amd64، نصب‌کنندهٔ همین نسخه را اجرا کنید. نصب‌کننده Docker Compose را آماده می‌کند، بسته را بررسی می‌کند و رابط مدیریت را بالا می‌آورد. بسته شامل Xray Core و داده‌های GeoIP و GeoSite است.
+
+```bash
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.1/xray-node-0.1.0-alpha.1-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
 ```
 
-در ترمینالی دیگر، `runtime_dir` را روی مسیر چاپ‌شده قرار دهید و اجرا را شروع
-کنید. پاسخ پس از جواب دادن API خود Xray، مقدار `"started":true` را برمی‌گرداند.
+برای ساخت بستهٔ محلی یا اجرا بدون Docker، [راهنمای نصب](docs/install.md) را ببینید.
 
-```sh
-curl --unix-socket "$runtime_dir/node.sock" -H 'Content-Type: application/json' \
-  --data '{"config":"{}"}' http://localhost/v1/start
-```
+## مشارکت
 
-جزئیات مشاهدهٔ وضعیت، شروع یا اتصال دوباره، توقف و خواندن جریان لاگ در
-[قرارداد چرخهٔ اجرا](docs/lifecycle.md) آمده است. نسخهٔ بررسی‌شده و مرز تست‌ها
-در [یادداشت اعتبارسنجی](docs/verification.md) ثبت شده‌اند.
-
-[آمار ترافیک، وضعیت هسته، آدرس‌های آنلاین و تأخیر خروجی‌ها](docs/statistics.md) از همین سوکت در دسترس است.
-
-برای تغییر زندهٔ کاربر، به‌روزرسانی تکه‌ای و جایگزینی کامل، [مستند همگام‌سازی کاربران](docs/accounts.md) را ببینید.
-
-برای مدیریت زندهٔ قواعد و متعادل‌کننده‌ها، [مستند مسیریابی](docs/routing.md) را ببینید.
+برای مشارکت در Xray Node، [راهنمای مشارکت](CONTRIBUTING.md) را بخوانید.
 
 ## مجوز
 

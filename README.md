@@ -4,42 +4,32 @@
     <img src="assets/banner-light.png" width="100%" alt="PapilioVPN Xray Node">
   </picture>
   <h1>Xray Node</h1>
-  <p lang="en">An independent project for managing Xray Core.</p>
-  <p><a href="#quickstart">Quickstart</a> · <a href="docs/lifecycle.md">API</a> · <a href="CONTRIBUTING.md">Contributing</a> · <strong lang="en">English</strong> · <a href="README.fa.md" lang="fa">فارسی</a></p>
+  <p lang="en">Manage Xray Core through a private local API.</p>
+  <p align="center">
+    <strong lang="en"><img src="assets/flags/gb.svg" width="24" alt=""> English</strong> ·
+    <a href="README.fa.md" lang="fa"><img src="assets/flags/ir-lion-and-sun.svg" width="24" alt=""> فارسی</a> ·
+    <a href="README.ru.md" lang="ru"><img src="assets/flags/ru.svg" width="24" alt=""> Русский</a> ·
+    <a href="README.zh-CN.md" lang="zh-CN"><img src="assets/flags/cn.svg" width="24" alt=""> 简体中文</a>
+  </p>
 </div>
 
-<a name="quickstart"></a>
+## Documentation
 
-## Quickstart
+Read the [installation guide](docs/install.md) and the APIs for [lifecycle and logs](docs/lifecycle.md), [statistics](docs/statistics.md), [accounts](docs/accounts.md), and [routing](docs/routing.md).
 
-Build on Linux with Go 1.27.3 or newer. Supply Xray Core 26.10.21 at an
-absolute path. Keep the directory printed below for the next command.
+## One-Click Installation
 
-```sh
-go build -o bin/xray-node ./cmd/xray-node
-runtime_dir="$(mktemp -d)"
-printf '%s\n' "$runtime_dir"
-bin/xray-node -xray /absolute/path/to/xray -socket "$runtime_dir/node.sock"
+On Linux amd64, run the versioned release installer. It sets up Docker Compose, verifies the archive, and starts the management API. The package includes Xray Core and its GeoIP and GeoSite data.
+
+```bash
+(f=$(mktemp) && trap 'rm -f "$f"' EXIT && curl -fsSL https://github.com/PapilioVPN/xray-node/releases/download/v0.1.0-alpha.1/xray-node-0.1.0-alpha.1-linux-amd64-install.sh -o "$f" && sudo bash "$f" --yes)
 ```
 
-In a second terminal, set `runtime_dir` to the printed path and start the
-configured execution. Success returns `"started":true` after Xray's API
-responds.
+See the [installation guide](docs/install.md) for building the local package or running without Docker.
 
-```sh
-curl --unix-socket "$runtime_dir/node.sock" -H 'Content-Type: application/json' \
-  --data '{"config":"{}"}' http://localhost/v1/start
-```
+## Contributors
 
-See the [lifecycle API](docs/lifecycle.md) for Base Info, Start or Attach,
-Stop and log streaming. The [verification notes](docs/verification.md) describe
-the tested engine and boundaries.
-
-Read [traffic, runtime, online addresses and outbound latency](docs/statistics.md) through the same socket.
-
-See [account synchronization](docs/accounts.md) for live changes, indexed batches and full snapshots.
-
-See [live routing](docs/routing.md) for rule and balancer management.
+Read the [contributing guide](CONTRIBUTING.md) to work on Xray Node.
 
 ## License
 
