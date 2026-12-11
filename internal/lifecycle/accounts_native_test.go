@@ -142,7 +142,7 @@ func TestNativeStartupAccounts(t *testing.T) {
 				}
 			})
 			p := m.snapshot()
-			users, err := handler.NewHandlerServiceClient(p.conn).GetInboundUsers(testCtx, &handler.GetInboundUserRequest{Tag: spec.tag})
+			users, err := handler.NewHandlerServiceClient(p.Connection()).GetInboundUsers(testCtx, &handler.GetInboundUserRequest{Tag: spec.tag})
 			if err != nil || len(users.GetUsers()) != 1 || users.Users[0].GetEmail() != email {
 				t.Fatalf("native runtime did not expose one configured user: %v", err)
 			}
@@ -157,7 +157,7 @@ func TestNativeStartupAccounts(t *testing.T) {
 			readUser := func() *protocol.User {
 				t.Helper()
 				current := m.snapshot()
-				result, err := handler.NewHandlerServiceClient(current.conn).GetInboundUsers(testCtx, &handler.GetInboundUserRequest{Tag: spec.tag, Email: email})
+				result, err := handler.NewHandlerServiceClient(current.Connection()).GetInboundUsers(testCtx, &handler.GetInboundUserRequest{Tag: spec.tag, Email: email})
 				if err != nil || len(result.GetUsers()) != 1 {
 					t.Fatalf("read native account: %v", err)
 				}

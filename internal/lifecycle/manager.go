@@ -11,6 +11,7 @@ import (
 
 	"github.com/PapilioVPN/xray-node/internal/accounts"
 	"github.com/PapilioVPN/xray-node/internal/config"
+	"github.com/PapilioVPN/xray-node/internal/execution"
 	"github.com/PapilioVPN/xray-node/internal/logstream"
 	"github.com/fsnotify/fsnotify"
 )
@@ -18,7 +19,6 @@ import (
 const (
 	startLimit    = 3 * time.Minute
 	recoveryLimit = 30 * time.Second
-	probeLimit    = 3 * time.Second
 	probeEvery    = 2 * time.Second
 	failuresMax   = 10
 	leaseGrace    = 5 * time.Second
@@ -46,11 +46,12 @@ type Manager struct {
 	settings    Settings
 	coreVersion string
 
-	control sync.Mutex
-	mu      sync.Mutex
-	current *process
-	lease   time.Duration
-	seen    time.Time
+	control             sync.Mutex
+	mu                  sync.Mutex
+	current             *execution.Process
+	lease               time.Duration
+	seen                time.Time
+	excludedLatencyTags map[string]bool
 
 	// These fields are accessed only by the serialized control path.
 	active  StartRequest
@@ -64,7 +65,7 @@ func New(ctx context.Context, settings Settings) (*Manager, error) {
 		!filepath.IsAbs(settings.RunDir) || (settings.Assets != "" && !filepath.IsAbs(settings.Assets)) {
 		return nil, fmt.Errorf("binary, work, runtime and optional asset paths must be absolute")
 	}
-	coreVersion, err := binaryVersion(ctx, settings.Binary)
+	coreVersion, err := execution.Version(ctx, settings.Binary)
 	if err != nil {
 		return nil, fmt.Errorf("read Xray version: %w", err)
 	}
@@ -74,7 +75,7 @@ func New(ctx context.Context, settings Settings) (*Manager, error) {
 	return m, nil
 }
 
-func (m *Manager) snapshot() *process {
+func (m *Manager) snapshot() *execution.Process {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return m.current
@@ -83,8 +84,8 @@ func (m *Manager) snapshot() *process {
 func (m *Manager) Info() Info {
 	info := Info{NodeVersion: m.settings.Version}
 	if p := m.snapshot(); p != nil {
-		info.CoreVersion, info.ExecutionID = m.coreVersion, p.id
-		info.Started = !p.exited()
+		info.CoreVersion, info.ExecutionID = m.coreVersion, p.ID()
+		info.Started = !p.Exited()
 	}
 	return info
 }
@@ -118,7 +119,7 @@ func (m *Manager) Start(r StartRequest) (Info, error) {
 	}
 	ctx, cancel := context.WithTimeout(m.ctx, startLimit)
 	defer cancel()
-	if p := m.snapshot(); p != nil && !p.exited() {
+	if p := m.snapshot(); p != nil && !p.Exited() {
 		if healthy(ctx, p) {
 			same := r.sameConfig(m.active)
 			if !same {
@@ -126,7 +127,7 @@ func (m *Manager) Start(r StartRequest) (Info, error) {
 				same = err == nil && m.tryLive(ctx, p, r)
 				if same {
 					m.mu.Lock()
-					p.excludedLatencyTags = excluded
+					m.excludedLatencyTags = excluded
 					m.mu.Unlock()
 				}
 			}
@@ -135,7 +136,7 @@ func (m *Manager) Start(r StartRequest) (Info, error) {
 				m.active.Config = r.Config
 				m.active.KeepAlive = r.KeepAlive
 				m.setLease(r.KeepAlive)
-				return Info{Started: true, CoreVersion: m.coreVersion, NodeVersion: m.settings.Version, ExecutionID: p.id}, nil
+				return Info{Started: true, CoreVersion: m.coreVersion, NodeVersion: m.settings.Version, ExecutionID: p.ID()}, nil
 			}
 		}
 	}
@@ -183,26 +184,17 @@ func (m *Manager) replace(ctx context.Context, r StartRequest, recovering bool) 
 	if m.logs == nil {
 		m.logs = logstream.New()
 	}
-	candidates := absentSockets(native.UnixInbounds)
-	p, err := spawn(m.settings, dir, native, rand.Text(), m.logs)
+	settings := execution.Settings{Binary: m.settings.Binary, WorkDir: m.settings.WorkDir, Assets: m.settings.Assets}
+	p, err := execution.Start(ctx, watch, settings, dir, native, rand.Text(), m.logs)
 	if err != nil {
-		os.RemoveAll(dir)
-		return Info{}, fmt.Errorf("spawn Xray: %w", err)
+		return Info{}, err
 	}
-	err = waitForSocket(ctx, watch, socket, p)
-	if err != nil {
-		_ = p.stop()
-		if p.exited() && p.err != nil {
-			return Info{}, fmt.Errorf("Xray exited before readiness: %w", p.err)
-		}
-		return Info{}, fmt.Errorf("Xray API not ready: %w", err)
-	}
-	p.inboundSockets = captureSockets(candidates)
 	m.active, m.desired, m.roster = r, true, nil
 	m.mu.Lock()
 	m.current = p
+	m.excludedLatencyTags = native.ExcludedLatencyTags
 	m.mu.Unlock()
-	return Info{Started: true, CoreVersion: m.coreVersion, NodeVersion: m.settings.Version, ExecutionID: p.id}, nil
+	return Info{Started: true, CoreVersion: m.coreVersion, NodeVersion: m.settings.Version, ExecutionID: p.ID()}, nil
 }
 
 func (m *Manager) stopCurrent() error {
@@ -210,13 +202,14 @@ func (m *Manager) stopCurrent() error {
 	if p == nil {
 		return nil
 	}
-	if err := p.stop(); err != nil {
+	if err := p.Stop(); err != nil {
 		return err
 	}
 	m.mu.Lock()
 	m.current = nil
+	m.excludedLatencyTags = nil
 	m.mu.Unlock()
-	return removeOwnedSockets(p.inboundSockets)
+	return p.CleanSockets()
 }
 
 func (m *Manager) Stop() error {
@@ -239,10 +232,10 @@ func (m *Manager) closeLogs() {
 // Logs returns a snapshot-and-follow cursor for the current managed core.
 func (m *Manager) Logs() (*logstream.Cursor, error) {
 	p := m.snapshot()
-	if p == nil || p.exited() {
+	if p == nil || p.Exited() {
 		return nil, ErrNotRunning
 	}
-	return p.logs.Subscribe(), nil
+	return p.Logs(), nil
 }
 
 func (m *Manager) Close() error {

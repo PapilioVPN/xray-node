@@ -29,7 +29,7 @@ func (m *Manager) SyncUsers(ctx context.Context, users []accounts.User) (Info, e
 		return Info{}, ErrClosed
 	}
 	running := m.snapshot()
-	if running == nil || running.exited() {
+	if running == nil || running.Exited() {
 		return Info{}, ErrNotRunning
 	}
 	prev := m.recoveryRequest()
@@ -45,7 +45,7 @@ func (m *Manager) SyncUsers(ctx context.Context, users []accounts.User) (Info, e
 		return info, nil
 	}
 	failed := fmt.Errorf("%w: %w", ErrSnapshotFailed, err)
-	if m.snapshot() == running && !running.exited() {
+	if m.snapshot() == running && !running.Exited() {
 		return Info{}, failed
 	}
 	if m.ctx.Err() != nil {

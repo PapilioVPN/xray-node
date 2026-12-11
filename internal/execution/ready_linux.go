@@ -1,4 +1,4 @@
-package lifecycle
+package execution
 
 import (
 	"context"
@@ -12,12 +12,12 @@ import (
 // waitForSocket waits on a directory watch registered before Xray starts.
 // The socket is only a wake-up signal. Start still requires a successful
 // Xray GetSysStats call.
-func waitForSocket(ctx context.Context, w *fsnotify.Watcher, socket string, p *process) error {
+func waitForSocket(ctx context.Context, w *fsnotify.Watcher, socket string, p *Process) error {
 	for {
 		info, err := os.Lstat(socket)
 		switch {
 		case err == nil && info.Mode()&os.ModeSocket != 0:
-			return p.ready(ctx, true)
+			return p.Ready(ctx, true)
 		case err == nil:
 			return errors.New("Xray API path is not a socket")
 		case !errors.Is(err, os.ErrNotExist):

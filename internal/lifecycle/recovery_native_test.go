@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/PapilioVPN/xray-node/internal/accounts"
+	"github.com/PapilioVPN/xray-node/internal/execution"
 	handler "github.com/xtls/xray-core/app/proxyman/command"
 	"github.com/xtls/xray-core/proxy/vless"
 )
@@ -67,7 +68,7 @@ func TestNativeCrashRecoversAndStopEndsOwnership(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := m.snapshot().cmd.Process.Kill(); err != nil {
+	if err := syscall.Kill(m.snapshot().PID(), syscall.SIGKILL); err != nil {
 		t.Fatal(err)
 	}
 	ticker := time.NewTicker(20 * time.Millisecond)
@@ -101,7 +102,7 @@ func TestNativeCrashRecoversAndStopEndsOwnership(t *testing.T) {
 		t.Fatal("configured inbound did not recover:", err)
 	}
 	conn.Close()
-	result, err := handler.NewHandlerServiceClient(m.snapshot().conn).GetInboundUsers(ctx, &handler.GetInboundUserRequest{Tag: "service"})
+	result, err := handler.NewHandlerServiceClient(m.snapshot().Connection()).GetInboundUsers(ctx, &handler.GetInboundUserRequest{Tag: "service"})
 	if err != nil || len(result.GetUsers()) != 1 || result.Users[0].GetEmail() != email {
 		t.Fatalf("account not restored: %v", err)
 	}
@@ -149,25 +150,25 @@ func TestNativeHungProcessRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := m.snapshot()
-	if err := p.cmd.Process.Signal(syscall.SIGSTOP); err != nil {
+	if err := syscall.Kill(p.PID(), syscall.SIGSTOP); err != nil {
 		t.Fatal(err)
 	}
 	// The health supervisor should not restart a process for one slow probe.
-	timer := time.NewTimer(probeEvery + probeLimit + 250*time.Millisecond)
+	timer := time.NewTimer(probeEvery + execution.ProbeLimit + 250*time.Millisecond)
 	defer timer.Stop()
 	select {
 	case <-timer.C:
 	case <-ctx.Done():
 		t.Fatal(ctx.Err())
 	}
-	if err := p.cmd.Process.Signal(syscall.SIGCONT); err != nil {
+	if err := syscall.Kill(p.PID(), syscall.SIGCONT); err != nil {
 		t.Fatal(err)
 	}
 	if !healthy(ctx, p) || m.Info().ExecutionID != first.ExecutionID {
 		t.Fatal("a temporary stall replaced the execution")
 	}
 	// Leave exactly one child unresponsive for the consecutive-probe policy.
-	if err := p.cmd.Process.Signal(syscall.SIGSTOP); err != nil {
+	if err := syscall.Kill(p.PID(), syscall.SIGSTOP); err != nil {
 		t.Fatal(err)
 	}
 	ticker := time.NewTicker(50 * time.Millisecond)
@@ -183,7 +184,7 @@ func TestNativeHungProcessRecovery(t *testing.T) {
 		case <-ticker.C:
 		}
 	}
-	if !p.exited() {
+	if !p.Exited() {
 		t.Fatal("recovered process while the owned stalled child still existed")
 	}
 }

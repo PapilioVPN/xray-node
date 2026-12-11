@@ -44,7 +44,7 @@ func (m *Manager) syncLive(ctx context.Context, users []accounts.User, batch boo
 		return Info{}, ErrClosed
 	}
 	p := m.snapshot()
-	if p == nil || p.exited() {
+	if p == nil || p.Exited() {
 		return Info{}, ErrNotRunning
 	}
 	live, cancel := context.WithTimeout(ctx, startLimit)
@@ -58,7 +58,7 @@ func (m *Manager) syncLive(ctx context.Context, users []accounts.User, batch boo
 		}
 		m.roster = roster
 	}
-	client := handler.NewHandlerServiceClient(p.conn)
+	client := handler.NewHandlerServiceClient(p.Connection())
 	var err error
 	if batch {
 		err = m.roster.SyncBatch(live, client, users)

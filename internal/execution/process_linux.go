@@ -1,4 +1,4 @@
-package lifecycle
+package execution
 
 import (
 	"bytes"
@@ -15,7 +15,9 @@ import (
 
 	"github.com/PapilioVPN/xray-node/internal/config"
 	"github.com/PapilioVPN/xray-node/internal/logstream"
+	"github.com/PapilioVPN/xray-node/internal/routing"
 	"github.com/PapilioVPN/xray-node/internal/stats"
+	"github.com/fsnotify/fsnotify"
 
 	observatory "github.com/xtls/xray-core/app/observatory/command"
 	routes "github.com/xtls/xray-core/app/router/command"
@@ -25,23 +27,64 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-type process struct {
-	cmd                 *exec.Cmd
-	done                chan struct{}
-	err                 error // Set before done is closed.
-	logs                *logstream.Buffer
-	conn                *grpc.ClientConn
-	stats               command.StatsServiceClient
-	routes              routes.RoutingServiceClient
-	observatory         observatory.ObservatoryServiceClient
-	excludedLatencyTags map[string]bool
-	id                  string
-	binary              os.FileInfo
-	inboundSockets      []ownedSocket
-	stopping            atomic.Bool
+const ProbeLimit = 3 * time.Second
+
+type Settings struct {
+	Binary  string
+	WorkDir string
+	Assets  string
 }
 
-func spawn(settings Settings, dir string, native config.Prepared, id string, logs *logstream.Buffer) (*process, error) {
+type Process struct {
+	cmd            *exec.Cmd
+	done           chan struct{}
+	err            error // Set before done is closed.
+	logs           *logstream.Buffer
+	conn           *grpc.ClientConn
+	stats          command.StatsServiceClient
+	routes         routes.RoutingServiceClient
+	observatory    observatory.ObservatoryServiceClient
+	id             string
+	binary         os.FileInfo
+	inboundSockets []ownedSocket
+	stopping       atomic.Bool
+}
+
+// Start takes ownership of dir and returns only once the native API is ready.
+func Start(ctx context.Context, watch *fsnotify.Watcher, settings Settings, dir string, native config.Prepared, id string, logs *logstream.Buffer) (*Process, error) {
+	candidates := absentSockets(native.UnixInbounds)
+	p, err := spawn(settings, dir, native, id, logs)
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		return nil, fmt.Errorf("spawn Xray: %w", err)
+	}
+	if err := waitForSocket(ctx, watch, filepath.Join(dir, "api.sock"), p); err != nil {
+		_ = p.Stop()
+		if p.Exited() && p.err != nil {
+			return nil, fmt.Errorf("Xray exited before readiness: %w", p.err)
+		}
+		return nil, fmt.Errorf("Xray API not ready: %w", err)
+	}
+	p.inboundSockets = captureSockets(candidates)
+	return p, nil
+}
+
+func (p *Process) RoutingTarget() routing.Target {
+	return routing.Target{Service: p.routes, ExecutionID: p.id, Done: p.done}
+}
+
+func (p *Process) StatsTarget(excluded map[string]bool) stats.Target {
+	return stats.Target{Service: p.stats, ExecutionID: p.id, Done: p.done, Observatory: p.observatory, ExcludedLatencyTags: excluded}
+}
+
+func (p *Process) Connection() *grpc.ClientConn { return p.conn }
+func (p *Process) ID() string                   { return p.id }
+func (p *Process) PID() int                     { return p.cmd.Process.Pid }
+func (p *Process) Stopping() bool               { return p.stopping.Load() }
+func (p *Process) Logs() *logstream.Cursor      { return p.logs.Subscribe() }
+func (p *Process) CleanSockets() error          { return removeOwnedSockets(p.inboundSockets) }
+
+func spawn(settings Settings, dir string, native config.Prepared, id string, logs *logstream.Buffer) (*Process, error) {
 	binary, err := os.Stat(settings.Binary)
 	if err != nil {
 		return nil, err
@@ -57,7 +100,7 @@ func spawn(settings Settings, dir string, native config.Prepared, id string, log
 	delay.BaseDelay = 20 * time.Millisecond
 	conn, err := grpc.NewClient("unix://"+filepath.Join(dir, "api.sock"),
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithConnectParams(grpc.ConnectParams{Backoff: delay, MinConnectTimeout: probeLimit}),
+		grpc.WithConnectParams(grpc.ConnectParams{Backoff: delay, MinConnectTimeout: ProbeLimit}),
 		grpc.WithDefaultCallOptions(grpc.MaxCallRecvMsgSize(8<<10)),
 		grpc.WithDisableRetry(),
 	)
@@ -87,9 +130,8 @@ func spawn(settings Settings, dir string, native config.Prepared, id string, log
 		return nil, err
 	}
 
-	p := &process{cmd: cmd, done: make(chan struct{}), logs: logs,
+	p := &Process{cmd: cmd, done: make(chan struct{}), logs: logs,
 		conn: conn, stats: command.NewStatsServiceClient(conn), routes: routes.NewRoutingServiceClient(conn), id: id, binary: binary}
-	p.excludedLatencyTags = native.ExcludedLatencyTags
 	if native.Observatory {
 		p.observatory = observatory.NewObservatoryServiceClient(conn)
 	}
@@ -120,13 +162,13 @@ func spawn(settings Settings, dir string, native config.Prepared, id string, log
 	return p, nil
 }
 
-func (p *process) sameExecutable(path string) bool {
+func (p *Process) SameExecutable(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && os.SameFile(info, p.binary) && info.Size() == p.binary.Size() &&
 		info.ModTime().Equal(p.binary.ModTime())
 }
 
-func (p *process) exited() bool {
+func (p *Process) Exited() bool {
 	select {
 	case <-p.done:
 		return true
@@ -135,13 +177,13 @@ func (p *process) exited() bool {
 	}
 }
 
-func (p *process) ready(ctx context.Context, wait bool) error {
+func (p *Process) Ready(ctx context.Context, wait bool) error {
 	_, err := stats.Probe(ctx, p.stats, wait)
 	return err
 }
 
-func (p *process) stop() error {
-	if p.exited() {
+func (p *Process) Stop() error {
+	if p.Exited() {
 		return nil
 	}
 	p.stopping.Store(true)
@@ -163,7 +205,7 @@ func (p *process) stop() error {
 	return nil
 }
 
-func binaryVersion(ctx context.Context, path string) (string, error) {
+func Version(ctx context.Context, path string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, "version")

@@ -3,6 +3,8 @@ package lifecycle
 import (
 	"context"
 	"time"
+
+	"github.com/PapilioVPN/xray-node/internal/execution"
 )
 
 func (m *Manager) leaseExpired() bool {
@@ -11,10 +13,10 @@ func (m *Manager) leaseExpired() bool {
 	return m.lease != 0 && time.Since(m.seen) >= m.lease+leaseGrace
 }
 
-func healthy(parent context.Context, p *process) bool {
-	ctx, cancel := context.WithTimeout(parent, probeLimit)
+func healthy(parent context.Context, p *execution.Process) bool {
+	ctx, cancel := context.WithTimeout(parent, execution.ProbeLimit)
 	defer cancel()
-	return p.ready(ctx, false) == nil
+	return p.Ready(ctx, false) == nil
 }
 
 // maintain observes the current native API and repairs an unhealthy execution.
@@ -23,7 +25,7 @@ func (m *Manager) maintain() {
 	defer close(m.done)
 	tick := time.NewTicker(probeEvery)
 	defer tick.Stop()
-	var previous *process
+	var previous *execution.Process
 	failures := 0
 	for {
 		select {
@@ -37,7 +39,7 @@ func (m *Manager) maintain() {
 			previous, failures = p, 0
 		}
 		expired := m.leaseExpired()
-		if !expired && p != nil && !p.exited() {
+		if !expired && p != nil && !p.Exited() {
 			if healthy(m.ctx, p) {
 				failures = 0
 				continue
@@ -61,7 +63,7 @@ func (m *Manager) maintain() {
 				failures = 0
 				// Recheck after gaining control so a short outage does not
 				// turn a now healthy process into a needless restart.
-				if p == nil || p.exited() || !healthy(m.ctx, p) {
+				if p == nil || p.Exited() || !healthy(m.ctx, p) {
 					ctx, cancel := context.WithTimeout(m.ctx, recoveryLimit)
 					// Automatic recovery is not contact from the client.
 					_, _ = m.replace(ctx, m.recoveryRequest(), true)

@@ -4,10 +4,11 @@ import (
 	"context"
 	"slices"
 
+	"github.com/PapilioVPN/xray-node/internal/execution"
 	"github.com/PapilioVPN/xray-node/internal/reload"
 )
 
-func (m *Manager) tryLive(ctx context.Context, p *process, r StartRequest) bool {
+func (m *Manager) tryLive(ctx context.Context, p *execution.Process, r StartRequest) bool {
 	if !slices.Equal(r.ExcludeInbounds, m.active.ExcludeInbounds) {
 		return false
 	}
@@ -18,9 +19,9 @@ func (m *Manager) tryLive(ctx context.Context, p *process, r StartRequest) bool 
 	if plan.Empty() {
 		return true
 	}
-	if !p.sameExecutable(m.settings.Binary) {
+	if !p.SameExecutable(m.settings.Binary) {
 		return false
 	}
 	compiled, err := m.compiler().Compile(ctx, r.Config)
-	return err == nil && plan.Apply(ctx, p.conn, compiled)
+	return err == nil && plan.Apply(ctx, p.Connection(), compiled)
 }
