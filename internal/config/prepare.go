@@ -1,0 +1,64 @@
+package config
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"github.com/PapilioVPN/xray-node/internal/accounts"
+)
+
+var ErrInvalid = errors.New("invalid Xray configuration")
+
+// Prepared carries the engine bytes and filesystem sockets created by native inbounds.
+type Prepared struct {
+	JSON         []byte
+	UnixInbounds []string
+	AccessLog    string
+	ErrorLog     string
+}
+
+func Prepare(raw string, initial map[string][]json.RawMessage, exclude []string, users []accounts.User, socket string) (Prepared, error) {
+	doc, err := Object([]byte(raw))
+	if err != nil {
+		return Prepared{}, fmt.Errorf("%w: config must be a JSON object", ErrInvalid)
+	}
+	doc["api"], err = json.Marshal(struct {
+		Tag      string   `json:"tag"`
+		Listen   string   `json:"listen"`
+		Services []string `json:"services"`
+	}{Tag: "papiliovpn-node-api", Listen: socket, Services: []string{"StatsService", "HandlerService", "RoutingService"}})
+	if err != nil {
+		return Prepared{}, err
+	}
+	if _, ok := doc["routing"]; !ok {
+		doc["routing"] = json.RawMessage("{}")
+	}
+	access, errorLog, err := consoleLogs(doc)
+	if err != nil {
+		return Prepared{}, fmt.Errorf("%w: invalid log settings: %v", ErrInvalid, err)
+	}
+	if err := setStartupAccounts(doc, initial, exclude, users); err != nil {
+		return Prepared{}, err
+	}
+	data, err := json.Marshal(doc)
+	if err != nil {
+		return Prepared{}, err
+	}
+	paths, err := unixInbounds(doc["inbounds"])
+	if err != nil {
+		return Prepared{}, fmt.Errorf("%w: invalid inbounds: %v", ErrInvalid, err)
+	}
+	return Prepared{JSON: data, UnixInbounds: paths, AccessLog: access, ErrorLog: errorLog}, nil
+}
+
+func Object(data []byte) (map[string]json.RawMessage, error) {
+	var v map[string]json.RawMessage
+	err := json.Unmarshal(data, &v)
+	if err != nil {
+		return nil, err
+	}
+	if v == nil {
+		return nil, errors.New("expected non-null JSON object")
+	}
+	return v, nil
+}

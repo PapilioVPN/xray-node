@@ -1,0 +1,84 @@
+# Lifecycle verification
+
+The Go daemon and the separate Bridge test use Xray Core 26.10.21 built from
+`1b1647cd9ddf` with Go 1.27.3. The Bridge test starts the executable, verifies
+a VLESS initial account through a loopback data-plane connection, reads startup
+and live logs, repeats Start, changes routing and outbounds without stopping
+the process, and verifies Stop and stream termination. It also checks a
+deliberately delayed native Start after the caller disconnects and observes
+lease expiry without refreshing it through the API.
+
+Run the daemon's `go test -race ./...` and `go vet ./...`. From the separate
+Bridge checkout, set `XRAY_NODE_TEST_BINARY` and `XRAY_TEST_BINARY` to absolute
+paths and run `go test -race ./...`.
+
+## Initial accounts
+
+The official reference release and Xray Node were started with the same
+Xray executable and equivalent typed snapshots. Native `GetInboundUsers`
+returned equal user protobufs for VMess, VLESS, Trojan, legacy Shadowsocks,
+Shadowsocks 2022 AES-128, Hysteria 2, MASQUE, and native WireGuard. The manual
+inbound was also equal on both sides. The fixture included duplicate emails,
+invalid UUIDs after a valid record, unknown tags, an excluded inbound,
+Shadowsocks password conversion, and WireGuard address filtering.
+
+Separate public Bridge fixtures sent real traffic to a local test origin
+through VLESS, VMess, Trojan, both Shadowsocks test accounts, Hysteria 2,
+MASQUE, and native WireGuard. The hosts, credentials and TLS pins belonged
+only to the test.
+
+The account algorithm indexes inbounds by tag, then visits user assignments
+instead of scanning all users once per inbound. `BenchmarkSnapshotAssignment`
+checks identical output and runs both paths with 16,384 users, 128 inbounds and
+two assignments per user. Across five runs, median planning and serialization
+time was 103.6 ms for the scan versus 56.6 ms for the index, with 21.3 MB
+versus 20.9 MB per operation. This is a package benchmark without I/O, not an
+end-to-end PasarGuard comparison.
+
+## Recovery and files
+
+The official reference and Xray Node were each tested with an already-open
+log stream and a filesystem-backed inbound. After the owned Xray child was
+killed, both started a different process, delivered its startup log through
+the existing stream, and accepted a connection on the original inbound
+socket. The daemon test also checks that the installed account is restored
+and that Stop ends the stream and removes the owned socket. A socket at the
+same path with a different inode is left alone.
+
+The Bridge lifecycle fixture requests access and error files as well as a
+live stream. It verifies that the traffic record appears both on the stream
+and in the configured access file, and that startup reaches the core log.
+
+The full native test suite also pauses the owned child. A single stall must
+not replace it, while repeated failed health checks must reap and replace it.
+The Bridge verifies Stop racing an admitted Start, a replacement after a
+non-live configuration change, and a valid Start after native rejection.
+
+## Readiness algorithm
+
+In the first implementation, startup probed the native gRPC socket before
+Xray was listening. The connection typically waited about a second to retry.
+PasarGuard v0.5.7 probes on a one-second ticker. The revised path registers a
+filesystem watcher before launching Xray. Socket creation triggers the same
+native readiness RPC. It does not report readiness based on socket creation
+alone.
+
+Compare alternated Start, same-config Start, Info and Stop requests for a
+small configuration with one freedom outbound and no accounts. Both nodes
+run the same Xray executable. The reference is the official v0.5.7 Linux
+amd64 release. Its HTTPS/Protobuf API is measured separately from Xray Node's
+Unix HTTP/JSON API, so attach latency includes different transports. This
+workload does not establish throughput, memory use, or performance with a
+large initial account set.
+
+| Implementation | Start p50 / p95 | Same-config Start p50 / p95 |
+| --- | ---: | ---: |
+| PasarGuard v0.5.7, final comparison run | 1,031 / 1,043 ms | 1.275 / 1.842 ms |
+| Xray Node before socket-event readiness | 1,004 / 1,008 ms | 0.899 / 1.238 ms |
+| Xray Node with socket-event readiness | 21 / 25 ms | 0.700 / 0.969 ms |
+
+Each row contains 15 samples. Start p95 is the nearest-rank value (the
+maximum for 15 samples). The two Xray Node rows use the same local transport.
+The Start result explains the difference between timer-driven and
+event-driven readiness in this fixture. The smaller attach difference is
+not attributed to readiness.

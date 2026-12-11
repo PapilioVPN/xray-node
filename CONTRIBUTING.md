@@ -7,4 +7,5 @@ observable result, and the native operation it uses. Keep Go code in small
 ordinary packages and keep tests beside the code they verify. A completed
 change should explain how to reproduce its behavior.
 
-The new baseline has no build or installation command yet.
+Build with `go build ./cmd/xray-node`. See [verification](docs/verification.md)
+for race tests and the independent Bridge fixture.

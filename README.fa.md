@@ -5,14 +5,36 @@
   </picture>
   <h1>Xray Node</h1>
   <p lang="fa" dir="rtl">پروژهٔ مستقل برای مدیریت هستهٔ Xray.</p>
-  <p><a href="CONTRIBUTING.md">مشارکت</a> · <a href="README.md" lang="en">English</a> · <strong lang="fa">فارسی</strong></p>
+  <p><a href="#quickstart">شروع سریع</a> · <a href="docs/lifecycle.md">قرارداد API</a> · <a href="CONTRIBUTING.md">مشارکت</a> · <a href="README.md" lang="en">English</a> · <strong lang="fa">فارسی</strong></p>
 </div>
 
 <div dir="rtl" lang="fa">
 
-## وضعیت پروژه
+<a name="quickstart"></a>
 
-پروژه از نو شروع شده است. این نسخه هنوز کد اجرایی، دستور نصب یا رابط مدیریتی ندارد.
+## شروع سریع
+
+روی لینوکس با Go 1.27.3 یا جدیدتر بسازید و مسیر مطلق Xray Core 26.10.21 را
+بدهید. مسیر دایرکتوری چاپ‌شده را برای دستور بعدی نگه دارید.
+
+```sh
+go build -o bin/xray-node ./cmd/xray-node
+runtime_dir="$(mktemp -d)"
+printf '%s\n' "$runtime_dir"
+bin/xray-node -xray /absolute/path/to/xray -socket "$runtime_dir/node.sock"
+```
+
+در ترمینالی دیگر، `runtime_dir` را روی مسیر چاپ‌شده قرار دهید و اجرا را شروع
+کنید. پاسخ پس از جواب دادن API خود Xray، مقدار `"started":true` را برمی‌گرداند.
+
+```sh
+curl --unix-socket "$runtime_dir/node.sock" -H 'Content-Type: application/json' \
+  --data '{"config":"{}"}' http://localhost/v1/start
+```
+
+جزئیات مشاهدهٔ وضعیت، شروع یا اتصال دوباره، توقف و خواندن جریان لاگ در
+[قرارداد چرخهٔ اجرا](docs/lifecycle.md) آمده است. نسخهٔ بررسی‌شده و مرز تست‌ها
+در [یادداشت اعتبارسنجی](docs/verification.md) ثبت شده‌اند.
 
 ## مجوز
 
