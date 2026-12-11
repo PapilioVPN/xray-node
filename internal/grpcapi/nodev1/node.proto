@@ -24,6 +24,11 @@ service Node {
   rpc OnlineIPs(Email) returns (OnlineIPsResult);
   rpc Latency(Tag) returns (OutboundLatency);
   rpc OpenLogs(Empty) returns (stream LogRecord);
+  rpc ValidateConfig(StartRequest) returns (Empty);
+  rpc ListInbounds(Empty) returns (HandlerTags);
+  rpc ListOutbounds(Empty) returns (HandlerTags);
+  rpc CountInboundUsers(Tag) returns (InboundUserCount);
+  rpc HasInboundUser(InboundUser) returns (InboundMembership);
 }
 
 message Empty {}
@@ -164,3 +169,13 @@ message OutboundLatency {
   repeated LatencyEntry latencies = 2;
 }
 message LogRecord { uint64 sequence = 1; string detail = 2; }
+
+message HandlerTags { string execution_id = 1; repeated string tags = 2; }
+message InboundUser { string tag = 1; string email = 2; }
+message InboundUserCount { string execution_id = 1; string inbound_tag = 2; int64 count = 3; }
+message InboundMembership {
+  string execution_id = 1;
+  string inbound_tag = 2;
+  string email = 3;
+  bool present = 4;
+}

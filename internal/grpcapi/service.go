@@ -62,6 +62,8 @@ func failure(f apierror.Failure) error {
 		code = codes.Unavailable
 	case http.StatusGatewayTimeout:
 		code = codes.DeadlineExceeded
+	case http.StatusNotImplemented:
+		code = codes.Unimplemented
 	case http.StatusRequestEntityTooLarge:
 		code = codes.ResourceExhausted
 	}
@@ -100,6 +102,17 @@ func (s *service) Start(ctx context.Context, req *nodev1.StartRequest) (*nodev1.
 		return nil, failure(apierror.Start(err))
 	}
 	return execution(info), nil
+}
+
+func (s *service) ValidateConfig(ctx context.Context, req *nodev1.StartRequest) (*nodev1.Empty, error) {
+	input, err := startRequest(req)
+	if err != nil {
+		return nil, failure(apierror.Failure{HTTP: http.StatusBadRequest, Reason: "invalid_request"})
+	}
+	if err := s.manager.ValidateConfig(ctx, input); err != nil {
+		return nil, failure(apierror.Validation(err))
+	}
+	return &nodev1.Empty{}, nil
 }
 
 func (s *service) Stop(context.Context, *nodev1.Empty) (*nodev1.Empty, error) {

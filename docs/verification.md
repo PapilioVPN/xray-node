@@ -196,3 +196,50 @@ allocations. This excludes wire decoding, Xray calls and network latency.
 It is not a claim that the gRPC transport itself is faster than HTTP.
 
     go test ./internal/accounts -run '^TestChunk' -bench '^BenchmarkChunks$' -benchmem -count=3
+
+## Safe replacement and native inventory
+
+The official PasarGuard v0.5.7 binary with Xray 26.10.21 was checked first.
+An invalid static replacement returned HTTP 503 and left its old runtime
+stopped. An outbound-only route query reported **unknown** for the unselected
+network. These results also appeared in the previous PapilioVPN release,
+with its own error mapping.
+
+The new native fixture exercises HTTP and gRPC with the same core. It verifies
+that an unsupported protocol fails preflight while the previous execution
+ID and actual account traffic survive. A separate occupied-port fixture
+passes configuration validation but fails runtime Start. Restoration must
+return a new execution with the previous live account and working traffic.
+
+A wrapper counts launches of Xray's native test mode. There are no additional
+validation processes on cold Start, same-config attach or successful live
+update. A full replacement of an existing execution checks the prepared bytes
+one time before retirement. The same test distinguishes unselected network
+from a selected unknown value and queries the native handler inventory without
+exporting credentials. Inventory unit checks verify a single native count
+call and a targeted lookup with no unscoped account fetch.
+
+## Release closure
+
+The official PasarGuard v0.5.7 binary on Xray 26.10.21 returned HTTP 503
+for a static replacement with an unknown outbound protocol and no longer
+reported a running execution. Its outbound-only route projection also
+returned **unknown** for the unselected network. These reference behaviors
+were verified with a private loopback fixture before the fixes.
+
+A paired HTTP loopback comparison used Node v0.1.0-alpha.2 and this
+candidate, the same native binary and assets, one reused connection per
+side, four warmup iterations and 20 alternating samples per side.
+Median request times in milliseconds were:
+
+| Start path | Previous | Candidate |
+| --- | ---: | ---: |
+| Cold | 19.36 | 19.50 |
+| Same-config attach | 0.88 | 0.78 |
+| Live route replacement | 19.50 | 19.39 |
+| Static replacement | 22.59 | 39.66 |
+
+The first three paths launch no additional native validator, as verified
+with a native executable wrapper. A static replacement pays for one
+validation pass before the old execution stops. Those are request times,
+not downtime measurements or general throughput claims.

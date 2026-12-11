@@ -16,7 +16,7 @@ or stopped through HTTP. The independent Main Node still owns host statistics.
 ## Contract
 
 The [versioned protobuf source](../internal/grpcapi/nodev1/node.proto)
-defines all 19 Xray management operations. Use one client connection per
+defines all 24 Xray management operations. Use one client connection per
 socket and let the caller set realistic deadlines. Neither adapter adds
 automatic application retries. If a request may already have been admitted,
 read back state before repeating a mutation. Do not retry an uncertain counter
@@ -34,6 +34,9 @@ reset.
   its ID. Traffic selection distinguishes an absent name from an empty name.
 - gRPC status details carry the same stable operation reason as HTTP. Native
   gRPC status and caller cancellation still remain observable by the client.
+
+- The [configuration validation and read-only inventory](inventory.md) expose
+  the same results on both transports.
 
 ## Regenerate bindings
 

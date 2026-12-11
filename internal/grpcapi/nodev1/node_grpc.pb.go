@@ -19,25 +19,30 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Node_Info_FullMethodName             = "/papiliovpn.xray.node.v1.Node/Info"
-	Node_Start_FullMethodName            = "/papiliovpn.xray.node.v1.Node/Start"
-	Node_Stop_FullMethodName             = "/papiliovpn.xray.node.v1.Node/Stop"
-	Node_SyncOne_FullMethodName          = "/papiliovpn.xray.node.v1.Node/SyncOne"
-	Node_Replace_FullMethodName          = "/papiliovpn.xray.node.v1.Node/Replace"
-	Node_SyncBatch_FullMethodName        = "/papiliovpn.xray.node.v1.Node/SyncBatch"
-	Node_ListRules_FullMethodName        = "/papiliovpn.xray.node.v1.Node/ListRules"
-	Node_Balancer_FullMethodName         = "/papiliovpn.xray.node.v1.Node/Balancer"
-	Node_TestRoute_FullMethodName        = "/papiliovpn.xray.node.v1.Node/TestRoute"
-	Node_AddRule_FullMethodName          = "/papiliovpn.xray.node.v1.Node/AddRule"
-	Node_RemoveRule_FullMethodName       = "/papiliovpn.xray.node.v1.Node/RemoveRule"
-	Node_OverrideBalancer_FullMethodName = "/papiliovpn.xray.node.v1.Node/OverrideBalancer"
-	Node_Runtime_FullMethodName          = "/papiliovpn.xray.node.v1.Node/Runtime"
-	Node_ReadTraffic_FullMethodName      = "/papiliovpn.xray.node.v1.Node/ReadTraffic"
-	Node_ResetTraffic_FullMethodName     = "/papiliovpn.xray.node.v1.Node/ResetTraffic"
-	Node_OnlineCount_FullMethodName      = "/papiliovpn.xray.node.v1.Node/OnlineCount"
-	Node_OnlineIPs_FullMethodName        = "/papiliovpn.xray.node.v1.Node/OnlineIPs"
-	Node_Latency_FullMethodName          = "/papiliovpn.xray.node.v1.Node/Latency"
-	Node_OpenLogs_FullMethodName         = "/papiliovpn.xray.node.v1.Node/OpenLogs"
+	Node_Info_FullMethodName              = "/papiliovpn.xray.node.v1.Node/Info"
+	Node_Start_FullMethodName             = "/papiliovpn.xray.node.v1.Node/Start"
+	Node_Stop_FullMethodName              = "/papiliovpn.xray.node.v1.Node/Stop"
+	Node_SyncOne_FullMethodName           = "/papiliovpn.xray.node.v1.Node/SyncOne"
+	Node_Replace_FullMethodName           = "/papiliovpn.xray.node.v1.Node/Replace"
+	Node_SyncBatch_FullMethodName         = "/papiliovpn.xray.node.v1.Node/SyncBatch"
+	Node_ListRules_FullMethodName         = "/papiliovpn.xray.node.v1.Node/ListRules"
+	Node_Balancer_FullMethodName          = "/papiliovpn.xray.node.v1.Node/Balancer"
+	Node_TestRoute_FullMethodName         = "/papiliovpn.xray.node.v1.Node/TestRoute"
+	Node_AddRule_FullMethodName           = "/papiliovpn.xray.node.v1.Node/AddRule"
+	Node_RemoveRule_FullMethodName        = "/papiliovpn.xray.node.v1.Node/RemoveRule"
+	Node_OverrideBalancer_FullMethodName  = "/papiliovpn.xray.node.v1.Node/OverrideBalancer"
+	Node_Runtime_FullMethodName           = "/papiliovpn.xray.node.v1.Node/Runtime"
+	Node_ReadTraffic_FullMethodName       = "/papiliovpn.xray.node.v1.Node/ReadTraffic"
+	Node_ResetTraffic_FullMethodName      = "/papiliovpn.xray.node.v1.Node/ResetTraffic"
+	Node_OnlineCount_FullMethodName       = "/papiliovpn.xray.node.v1.Node/OnlineCount"
+	Node_OnlineIPs_FullMethodName         = "/papiliovpn.xray.node.v1.Node/OnlineIPs"
+	Node_Latency_FullMethodName           = "/papiliovpn.xray.node.v1.Node/Latency"
+	Node_OpenLogs_FullMethodName          = "/papiliovpn.xray.node.v1.Node/OpenLogs"
+	Node_ValidateConfig_FullMethodName    = "/papiliovpn.xray.node.v1.Node/ValidateConfig"
+	Node_ListInbounds_FullMethodName      = "/papiliovpn.xray.node.v1.Node/ListInbounds"
+	Node_ListOutbounds_FullMethodName     = "/papiliovpn.xray.node.v1.Node/ListOutbounds"
+	Node_CountInboundUsers_FullMethodName = "/papiliovpn.xray.node.v1.Node/CountInboundUsers"
+	Node_HasInboundUser_FullMethodName    = "/papiliovpn.xray.node.v1.Node/HasInboundUser"
 )
 
 // NodeClient is the client API for Node service.
@@ -63,6 +68,11 @@ type NodeClient interface {
 	OnlineIPs(ctx context.Context, in *Email, opts ...grpc.CallOption) (*OnlineIPsResult, error)
 	Latency(ctx context.Context, in *Tag, opts ...grpc.CallOption) (*OutboundLatency, error)
 	OpenLogs(ctx context.Context, in *Empty, opts ...grpc.CallOption) (grpc.ServerStreamingClient[LogRecord], error)
+	ValidateConfig(ctx context.Context, in *StartRequest, opts ...grpc.CallOption) (*Empty, error)
+	ListInbounds(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*HandlerTags, error)
+	ListOutbounds(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*HandlerTags, error)
+	CountInboundUsers(ctx context.Context, in *Tag, opts ...grpc.CallOption) (*InboundUserCount, error)
+	HasInboundUser(ctx context.Context, in *InboundUser, opts ...grpc.CallOption) (*InboundMembership, error)
 }
 
 type nodeClient struct {
@@ -275,6 +285,56 @@ func (c *nodeClient) OpenLogs(ctx context.Context, in *Empty, opts ...grpc.CallO
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Node_OpenLogsClient = grpc.ServerStreamingClient[LogRecord]
 
+func (c *nodeClient) ValidateConfig(ctx context.Context, in *StartRequest, opts ...grpc.CallOption) (*Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Empty)
+	err := c.cc.Invoke(ctx, Node_ValidateConfig_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nodeClient) ListInbounds(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*HandlerTags, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HandlerTags)
+	err := c.cc.Invoke(ctx, Node_ListInbounds_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nodeClient) ListOutbounds(ctx context.Context, in *Empty, opts ...grpc.CallOption) (*HandlerTags, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HandlerTags)
+	err := c.cc.Invoke(ctx, Node_ListOutbounds_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nodeClient) CountInboundUsers(ctx context.Context, in *Tag, opts ...grpc.CallOption) (*InboundUserCount, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InboundUserCount)
+	err := c.cc.Invoke(ctx, Node_CountInboundUsers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nodeClient) HasInboundUser(ctx context.Context, in *InboundUser, opts ...grpc.CallOption) (*InboundMembership, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InboundMembership)
+	err := c.cc.Invoke(ctx, Node_HasInboundUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NodeServer is the server API for Node service.
 // All implementations must embed UnimplementedNodeServer
 // for forward compatibility.
@@ -298,6 +358,11 @@ type NodeServer interface {
 	OnlineIPs(context.Context, *Email) (*OnlineIPsResult, error)
 	Latency(context.Context, *Tag) (*OutboundLatency, error)
 	OpenLogs(*Empty, grpc.ServerStreamingServer[LogRecord]) error
+	ValidateConfig(context.Context, *StartRequest) (*Empty, error)
+	ListInbounds(context.Context, *Empty) (*HandlerTags, error)
+	ListOutbounds(context.Context, *Empty) (*HandlerTags, error)
+	CountInboundUsers(context.Context, *Tag) (*InboundUserCount, error)
+	HasInboundUser(context.Context, *InboundUser) (*InboundMembership, error)
 	mustEmbedUnimplementedNodeServer()
 }
 
@@ -364,6 +429,21 @@ func (UnimplementedNodeServer) Latency(context.Context, *Tag) (*OutboundLatency,
 }
 func (UnimplementedNodeServer) OpenLogs(*Empty, grpc.ServerStreamingServer[LogRecord]) error {
 	return status.Error(codes.Unimplemented, "method OpenLogs not implemented")
+}
+func (UnimplementedNodeServer) ValidateConfig(context.Context, *StartRequest) (*Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method ValidateConfig not implemented")
+}
+func (UnimplementedNodeServer) ListInbounds(context.Context, *Empty) (*HandlerTags, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListInbounds not implemented")
+}
+func (UnimplementedNodeServer) ListOutbounds(context.Context, *Empty) (*HandlerTags, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListOutbounds not implemented")
+}
+func (UnimplementedNodeServer) CountInboundUsers(context.Context, *Tag) (*InboundUserCount, error) {
+	return nil, status.Error(codes.Unimplemented, "method CountInboundUsers not implemented")
+}
+func (UnimplementedNodeServer) HasInboundUser(context.Context, *InboundUser) (*InboundMembership, error) {
+	return nil, status.Error(codes.Unimplemented, "method HasInboundUser not implemented")
 }
 func (UnimplementedNodeServer) mustEmbedUnimplementedNodeServer() {}
 func (UnimplementedNodeServer) testEmbeddedByValue()              {}
@@ -710,6 +790,96 @@ func _Node_OpenLogs_Handler(srv interface{}, stream grpc.ServerStream) error {
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Node_OpenLogsServer = grpc.ServerStreamingServer[LogRecord]
 
+func _Node_ValidateConfig_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NodeServer).ValidateConfig(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Node_ValidateConfig_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NodeServer).ValidateConfig(ctx, req.(*StartRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Node_ListInbounds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NodeServer).ListInbounds(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Node_ListInbounds_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NodeServer).ListInbounds(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Node_ListOutbounds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NodeServer).ListOutbounds(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Node_ListOutbounds_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NodeServer).ListOutbounds(ctx, req.(*Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Node_CountInboundUsers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Tag)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NodeServer).CountInboundUsers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Node_CountInboundUsers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NodeServer).CountInboundUsers(ctx, req.(*Tag))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Node_HasInboundUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InboundUser)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NodeServer).HasInboundUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Node_HasInboundUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NodeServer).HasInboundUser(ctx, req.(*InboundUser))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Node_ServiceDesc is the grpc.ServiceDesc for Node service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -784,6 +954,26 @@ var Node_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Latency",
 			Handler:    _Node_Latency_Handler,
+		},
+		{
+			MethodName: "ValidateConfig",
+			Handler:    _Node_ValidateConfig_Handler,
+		},
+		{
+			MethodName: "ListInbounds",
+			Handler:    _Node_ListInbounds_Handler,
+		},
+		{
+			MethodName: "ListOutbounds",
+			Handler:    _Node_ListOutbounds_Handler,
+		},
+		{
+			MethodName: "CountInboundUsers",
+			Handler:    _Node_CountInboundUsers_Handler,
+		},
+		{
+			MethodName: "HasInboundUser",
+			Handler:    _Node_HasInboundUser_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

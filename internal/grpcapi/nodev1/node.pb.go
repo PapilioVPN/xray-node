@@ -2108,6 +2108,238 @@ func (x *LogRecord) GetDetail() string {
 	return ""
 }
 
+type HandlerTags struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ExecutionId   string                 `protobuf:"bytes,1,opt,name=execution_id,json=executionId,proto3" json:"execution_id,omitempty"`
+	Tags          []string               `protobuf:"bytes,2,rep,name=tags,proto3" json:"tags,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HandlerTags) Reset() {
+	*x = HandlerTags{}
+	mi := &file_node_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HandlerTags) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HandlerTags) ProtoMessage() {}
+
+func (x *HandlerTags) ProtoReflect() protoreflect.Message {
+	mi := &file_node_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HandlerTags.ProtoReflect.Descriptor instead.
+func (*HandlerTags) Descriptor() ([]byte, []int) {
+	return file_node_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *HandlerTags) GetExecutionId() string {
+	if x != nil {
+		return x.ExecutionId
+	}
+	return ""
+}
+
+func (x *HandlerTags) GetTags() []string {
+	if x != nil {
+		return x.Tags
+	}
+	return nil
+}
+
+type InboundUser struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tag           string                 `protobuf:"bytes,1,opt,name=tag,proto3" json:"tag,omitempty"`
+	Email         string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InboundUser) Reset() {
+	*x = InboundUser{}
+	mi := &file_node_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InboundUser) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InboundUser) ProtoMessage() {}
+
+func (x *InboundUser) ProtoReflect() protoreflect.Message {
+	mi := &file_node_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InboundUser.ProtoReflect.Descriptor instead.
+func (*InboundUser) Descriptor() ([]byte, []int) {
+	return file_node_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *InboundUser) GetTag() string {
+	if x != nil {
+		return x.Tag
+	}
+	return ""
+}
+
+func (x *InboundUser) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type InboundUserCount struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ExecutionId   string                 `protobuf:"bytes,1,opt,name=execution_id,json=executionId,proto3" json:"execution_id,omitempty"`
+	InboundTag    string                 `protobuf:"bytes,2,opt,name=inbound_tag,json=inboundTag,proto3" json:"inbound_tag,omitempty"`
+	Count         int64                  `protobuf:"varint,3,opt,name=count,proto3" json:"count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InboundUserCount) Reset() {
+	*x = InboundUserCount{}
+	mi := &file_node_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InboundUserCount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InboundUserCount) ProtoMessage() {}
+
+func (x *InboundUserCount) ProtoReflect() protoreflect.Message {
+	mi := &file_node_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InboundUserCount.ProtoReflect.Descriptor instead.
+func (*InboundUserCount) Descriptor() ([]byte, []int) {
+	return file_node_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *InboundUserCount) GetExecutionId() string {
+	if x != nil {
+		return x.ExecutionId
+	}
+	return ""
+}
+
+func (x *InboundUserCount) GetInboundTag() string {
+	if x != nil {
+		return x.InboundTag
+	}
+	return ""
+}
+
+func (x *InboundUserCount) GetCount() int64 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+type InboundMembership struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ExecutionId   string                 `protobuf:"bytes,1,opt,name=execution_id,json=executionId,proto3" json:"execution_id,omitempty"`
+	InboundTag    string                 `protobuf:"bytes,2,opt,name=inbound_tag,json=inboundTag,proto3" json:"inbound_tag,omitempty"`
+	Email         string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	Present       bool                   `protobuf:"varint,4,opt,name=present,proto3" json:"present,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InboundMembership) Reset() {
+	*x = InboundMembership{}
+	mi := &file_node_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InboundMembership) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InboundMembership) ProtoMessage() {}
+
+func (x *InboundMembership) ProtoReflect() protoreflect.Message {
+	mi := &file_node_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InboundMembership.ProtoReflect.Descriptor instead.
+func (*InboundMembership) Descriptor() ([]byte, []int) {
+	return file_node_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *InboundMembership) GetExecutionId() string {
+	if x != nil {
+		return x.ExecutionId
+	}
+	return ""
+}
+
+func (x *InboundMembership) GetInboundTag() string {
+	if x != nil {
+		return x.InboundTag
+	}
+	return ""
+}
+
+func (x *InboundMembership) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *InboundMembership) GetPresent() bool {
+	if x != nil {
+		return x.Present
+	}
+	return false
+}
+
 var File_node_proto protoreflect.FileDescriptor
 
 const file_node_proto_rawDesc = "" +
@@ -2274,7 +2506,24 @@ const file_node_proto_rawDesc = "" +
 	"\tlatencies\x18\x02 \x03(\v2%.papiliovpn.xray.node.v1.LatencyEntryR\tlatencies\"?\n" +
 	"\tLogRecord\x12\x1a\n" +
 	"\bsequence\x18\x01 \x01(\x04R\bsequence\x12\x16\n" +
-	"\x06detail\x18\x02 \x01(\tR\x06detail2\xc2\f\n" +
+	"\x06detail\x18\x02 \x01(\tR\x06detail\"D\n" +
+	"\vHandlerTags\x12!\n" +
+	"\fexecution_id\x18\x01 \x01(\tR\vexecutionId\x12\x12\n" +
+	"\x04tags\x18\x02 \x03(\tR\x04tags\"5\n" +
+	"\vInboundUser\x12\x10\n" +
+	"\x03tag\x18\x01 \x01(\tR\x03tag\x12\x14\n" +
+	"\x05email\x18\x02 \x01(\tR\x05email\"l\n" +
+	"\x10InboundUserCount\x12!\n" +
+	"\fexecution_id\x18\x01 \x01(\tR\vexecutionId\x12\x1f\n" +
+	"\vinbound_tag\x18\x02 \x01(\tR\n" +
+	"inboundTag\x12\x14\n" +
+	"\x05count\x18\x03 \x01(\x03R\x05count\"\x87\x01\n" +
+	"\x11InboundMembership\x12!\n" +
+	"\fexecution_id\x18\x01 \x01(\tR\vexecutionId\x12\x1f\n" +
+	"\vinbound_tag\x18\x02 \x01(\tR\n" +
+	"inboundTag\x12\x14\n" +
+	"\x05email\x18\x03 \x01(\tR\x05email\x12\x18\n" +
+	"\apresent\x18\x04 \x01(\bR\apresent2\x8a\x10\n" +
 	"\x04Node\x12J\n" +
 	"\x04Info\x12\x1e.papiliovpn.xray.node.v1.Empty\x1a\".papiliovpn.xray.node.v1.Execution\x12R\n" +
 	"\x05Start\x12%.papiliovpn.xray.node.v1.StartRequest\x1a\".papiliovpn.xray.node.v1.Execution\x12F\n" +
@@ -2295,7 +2544,12 @@ const file_node_proto_rawDesc = "" +
 	"\vOnlineCount\x12\x1e.papiliovpn.xray.node.v1.Email\x1a*.papiliovpn.xray.node.v1.OnlineCountResult\x12U\n" +
 	"\tOnlineIPs\x12\x1e.papiliovpn.xray.node.v1.Email\x1a(.papiliovpn.xray.node.v1.OnlineIPsResult\x12Q\n" +
 	"\aLatency\x12\x1c.papiliovpn.xray.node.v1.Tag\x1a(.papiliovpn.xray.node.v1.OutboundLatency\x12P\n" +
-	"\bOpenLogs\x12\x1e.papiliovpn.xray.node.v1.Empty\x1a\".papiliovpn.xray.node.v1.LogRecord0\x01B9Z7github.com/PapilioVPN/xray-node/internal/grpcapi/nodev1b\x06proto3"
+	"\bOpenLogs\x12\x1e.papiliovpn.xray.node.v1.Empty\x1a\".papiliovpn.xray.node.v1.LogRecord0\x01\x12W\n" +
+	"\x0eValidateConfig\x12%.papiliovpn.xray.node.v1.StartRequest\x1a\x1e.papiliovpn.xray.node.v1.Empty\x12T\n" +
+	"\fListInbounds\x12\x1e.papiliovpn.xray.node.v1.Empty\x1a$.papiliovpn.xray.node.v1.HandlerTags\x12U\n" +
+	"\rListOutbounds\x12\x1e.papiliovpn.xray.node.v1.Empty\x1a$.papiliovpn.xray.node.v1.HandlerTags\x12\\\n" +
+	"\x11CountInboundUsers\x12\x1c.papiliovpn.xray.node.v1.Tag\x1a).papiliovpn.xray.node.v1.InboundUserCount\x12b\n" +
+	"\x0eHasInboundUser\x12$.papiliovpn.xray.node.v1.InboundUser\x1a*.papiliovpn.xray.node.v1.InboundMembershipB9Z7github.com/PapilioVPN/xray-node/internal/grpcapi/nodev1b\x06proto3"
 
 var (
 	file_node_proto_rawDescOnce sync.Once
@@ -2309,7 +2563,7 @@ func file_node_proto_rawDescGZIP() []byte {
 	return file_node_proto_rawDescData
 }
 
-var file_node_proto_msgTypes = make([]protoimpl.MessageInfo, 38)
+var file_node_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_node_proto_goTypes = []any{
 	(*Empty)(nil),             // 0: papiliovpn.xray.node.v1.Empty
 	(*Tag)(nil),               // 1: papiliovpn.xray.node.v1.Tag
@@ -2346,13 +2600,17 @@ var file_node_proto_goTypes = []any{
 	(*LatencyEntry)(nil),      // 32: papiliovpn.xray.node.v1.LatencyEntry
 	(*OutboundLatency)(nil),   // 33: papiliovpn.xray.node.v1.OutboundLatency
 	(*LogRecord)(nil),         // 34: papiliovpn.xray.node.v1.LogRecord
-	nil,                       // 35: papiliovpn.xray.node.v1.StartRequest.InitialAccountsEntry
-	nil,                       // 36: papiliovpn.xray.node.v1.TestRequest.AttributesEntry
-	nil,                       // 37: papiliovpn.xray.node.v1.OnlineIPsResult.IpsEntry
+	(*HandlerTags)(nil),       // 35: papiliovpn.xray.node.v1.HandlerTags
+	(*InboundUser)(nil),       // 36: papiliovpn.xray.node.v1.InboundUser
+	(*InboundUserCount)(nil),  // 37: papiliovpn.xray.node.v1.InboundUserCount
+	(*InboundMembership)(nil), // 38: papiliovpn.xray.node.v1.InboundMembership
+	nil,                       // 39: papiliovpn.xray.node.v1.StartRequest.InitialAccountsEntry
+	nil,                       // 40: papiliovpn.xray.node.v1.TestRequest.AttributesEntry
+	nil,                       // 41: papiliovpn.xray.node.v1.OnlineIPsResult.IpsEntry
 }
 var file_node_proto_depIdxs = []int32{
 	8,  // 0: papiliovpn.xray.node.v1.StartRequest.users:type_name -> papiliovpn.xray.node.v1.Users
-	35, // 1: papiliovpn.xray.node.v1.StartRequest.initial_accounts:type_name -> papiliovpn.xray.node.v1.StartRequest.InitialAccountsEntry
+	39, // 1: papiliovpn.xray.node.v1.StartRequest.initial_accounts:type_name -> papiliovpn.xray.node.v1.StartRequest.InitialAccountsEntry
 	8,  // 2: papiliovpn.xray.node.v1.Snapshot.users:type_name -> papiliovpn.xray.node.v1.Users
 	10, // 3: papiliovpn.xray.node.v1.Users.users:type_name -> papiliovpn.xray.node.v1.User
 	10, // 4: papiliovpn.xray.node.v1.UserChunk.users:type_name -> papiliovpn.xray.node.v1.User
@@ -2365,9 +2623,9 @@ var file_node_proto_depIdxs = []int32{
 	17, // 11: papiliovpn.xray.node.v1.Proxies.hysteria:type_name -> papiliovpn.xray.node.v1.Hysteria
 	18, // 12: papiliovpn.xray.node.v1.Proxies.masque:type_name -> papiliovpn.xray.node.v1.MASQUE
 	19, // 13: papiliovpn.xray.node.v1.Rules.rules:type_name -> papiliovpn.xray.node.v1.Rule
-	36, // 14: papiliovpn.xray.node.v1.TestRequest.attributes:type_name -> papiliovpn.xray.node.v1.TestRequest.AttributesEntry
+	40, // 14: papiliovpn.xray.node.v1.TestRequest.attributes:type_name -> papiliovpn.xray.node.v1.TestRequest.AttributesEntry
 	28, // 15: papiliovpn.xray.node.v1.TrafficStats.stats:type_name -> papiliovpn.xray.node.v1.Counter
-	37, // 16: papiliovpn.xray.node.v1.OnlineIPsResult.ips:type_name -> papiliovpn.xray.node.v1.OnlineIPsResult.IpsEntry
+	41, // 16: papiliovpn.xray.node.v1.OnlineIPsResult.ips:type_name -> papiliovpn.xray.node.v1.OnlineIPsResult.IpsEntry
 	32, // 17: papiliovpn.xray.node.v1.OutboundLatency.latencies:type_name -> papiliovpn.xray.node.v1.LatencyEntry
 	6,  // 18: papiliovpn.xray.node.v1.StartRequest.InitialAccountsEntry.value:type_name -> papiliovpn.xray.node.v1.NativeAccounts
 	0,  // 19: papiliovpn.xray.node.v1.Node.Info:input_type -> papiliovpn.xray.node.v1.Empty
@@ -2389,27 +2647,37 @@ var file_node_proto_depIdxs = []int32{
 	2,  // 35: papiliovpn.xray.node.v1.Node.OnlineIPs:input_type -> papiliovpn.xray.node.v1.Email
 	1,  // 36: papiliovpn.xray.node.v1.Node.Latency:input_type -> papiliovpn.xray.node.v1.Tag
 	0,  // 37: papiliovpn.xray.node.v1.Node.OpenLogs:input_type -> papiliovpn.xray.node.v1.Empty
-	4,  // 38: papiliovpn.xray.node.v1.Node.Info:output_type -> papiliovpn.xray.node.v1.Execution
-	4,  // 39: papiliovpn.xray.node.v1.Node.Start:output_type -> papiliovpn.xray.node.v1.Execution
-	0,  // 40: papiliovpn.xray.node.v1.Node.Stop:output_type -> papiliovpn.xray.node.v1.Empty
-	4,  // 41: papiliovpn.xray.node.v1.Node.SyncOne:output_type -> papiliovpn.xray.node.v1.Execution
-	4,  // 42: papiliovpn.xray.node.v1.Node.Replace:output_type -> papiliovpn.xray.node.v1.Execution
-	4,  // 43: papiliovpn.xray.node.v1.Node.SyncBatch:output_type -> papiliovpn.xray.node.v1.Execution
-	20, // 44: papiliovpn.xray.node.v1.Node.ListRules:output_type -> papiliovpn.xray.node.v1.Rules
-	21, // 45: papiliovpn.xray.node.v1.Node.Balancer:output_type -> papiliovpn.xray.node.v1.BalancerInfo
-	23, // 46: papiliovpn.xray.node.v1.Node.TestRoute:output_type -> papiliovpn.xray.node.v1.RouteResult
-	0,  // 47: papiliovpn.xray.node.v1.Node.AddRule:output_type -> papiliovpn.xray.node.v1.Empty
-	0,  // 48: papiliovpn.xray.node.v1.Node.RemoveRule:output_type -> papiliovpn.xray.node.v1.Empty
-	0,  // 49: papiliovpn.xray.node.v1.Node.OverrideBalancer:output_type -> papiliovpn.xray.node.v1.Empty
-	26, // 50: papiliovpn.xray.node.v1.Node.Runtime:output_type -> papiliovpn.xray.node.v1.RuntimeStats
-	29, // 51: papiliovpn.xray.node.v1.Node.ReadTraffic:output_type -> papiliovpn.xray.node.v1.TrafficStats
-	29, // 52: papiliovpn.xray.node.v1.Node.ResetTraffic:output_type -> papiliovpn.xray.node.v1.TrafficStats
-	30, // 53: papiliovpn.xray.node.v1.Node.OnlineCount:output_type -> papiliovpn.xray.node.v1.OnlineCountResult
-	31, // 54: papiliovpn.xray.node.v1.Node.OnlineIPs:output_type -> papiliovpn.xray.node.v1.OnlineIPsResult
-	33, // 55: papiliovpn.xray.node.v1.Node.Latency:output_type -> papiliovpn.xray.node.v1.OutboundLatency
-	34, // 56: papiliovpn.xray.node.v1.Node.OpenLogs:output_type -> papiliovpn.xray.node.v1.LogRecord
-	38, // [38:57] is the sub-list for method output_type
-	19, // [19:38] is the sub-list for method input_type
+	5,  // 38: papiliovpn.xray.node.v1.Node.ValidateConfig:input_type -> papiliovpn.xray.node.v1.StartRequest
+	0,  // 39: papiliovpn.xray.node.v1.Node.ListInbounds:input_type -> papiliovpn.xray.node.v1.Empty
+	0,  // 40: papiliovpn.xray.node.v1.Node.ListOutbounds:input_type -> papiliovpn.xray.node.v1.Empty
+	1,  // 41: papiliovpn.xray.node.v1.Node.CountInboundUsers:input_type -> papiliovpn.xray.node.v1.Tag
+	36, // 42: papiliovpn.xray.node.v1.Node.HasInboundUser:input_type -> papiliovpn.xray.node.v1.InboundUser
+	4,  // 43: papiliovpn.xray.node.v1.Node.Info:output_type -> papiliovpn.xray.node.v1.Execution
+	4,  // 44: papiliovpn.xray.node.v1.Node.Start:output_type -> papiliovpn.xray.node.v1.Execution
+	0,  // 45: papiliovpn.xray.node.v1.Node.Stop:output_type -> papiliovpn.xray.node.v1.Empty
+	4,  // 46: papiliovpn.xray.node.v1.Node.SyncOne:output_type -> papiliovpn.xray.node.v1.Execution
+	4,  // 47: papiliovpn.xray.node.v1.Node.Replace:output_type -> papiliovpn.xray.node.v1.Execution
+	4,  // 48: papiliovpn.xray.node.v1.Node.SyncBatch:output_type -> papiliovpn.xray.node.v1.Execution
+	20, // 49: papiliovpn.xray.node.v1.Node.ListRules:output_type -> papiliovpn.xray.node.v1.Rules
+	21, // 50: papiliovpn.xray.node.v1.Node.Balancer:output_type -> papiliovpn.xray.node.v1.BalancerInfo
+	23, // 51: papiliovpn.xray.node.v1.Node.TestRoute:output_type -> papiliovpn.xray.node.v1.RouteResult
+	0,  // 52: papiliovpn.xray.node.v1.Node.AddRule:output_type -> papiliovpn.xray.node.v1.Empty
+	0,  // 53: papiliovpn.xray.node.v1.Node.RemoveRule:output_type -> papiliovpn.xray.node.v1.Empty
+	0,  // 54: papiliovpn.xray.node.v1.Node.OverrideBalancer:output_type -> papiliovpn.xray.node.v1.Empty
+	26, // 55: papiliovpn.xray.node.v1.Node.Runtime:output_type -> papiliovpn.xray.node.v1.RuntimeStats
+	29, // 56: papiliovpn.xray.node.v1.Node.ReadTraffic:output_type -> papiliovpn.xray.node.v1.TrafficStats
+	29, // 57: papiliovpn.xray.node.v1.Node.ResetTraffic:output_type -> papiliovpn.xray.node.v1.TrafficStats
+	30, // 58: papiliovpn.xray.node.v1.Node.OnlineCount:output_type -> papiliovpn.xray.node.v1.OnlineCountResult
+	31, // 59: papiliovpn.xray.node.v1.Node.OnlineIPs:output_type -> papiliovpn.xray.node.v1.OnlineIPsResult
+	33, // 60: papiliovpn.xray.node.v1.Node.Latency:output_type -> papiliovpn.xray.node.v1.OutboundLatency
+	34, // 61: papiliovpn.xray.node.v1.Node.OpenLogs:output_type -> papiliovpn.xray.node.v1.LogRecord
+	0,  // 62: papiliovpn.xray.node.v1.Node.ValidateConfig:output_type -> papiliovpn.xray.node.v1.Empty
+	35, // 63: papiliovpn.xray.node.v1.Node.ListInbounds:output_type -> papiliovpn.xray.node.v1.HandlerTags
+	35, // 64: papiliovpn.xray.node.v1.Node.ListOutbounds:output_type -> papiliovpn.xray.node.v1.HandlerTags
+	37, // 65: papiliovpn.xray.node.v1.Node.CountInboundUsers:output_type -> papiliovpn.xray.node.v1.InboundUserCount
+	38, // 66: papiliovpn.xray.node.v1.Node.HasInboundUser:output_type -> papiliovpn.xray.node.v1.InboundMembership
+	43, // [43:67] is the sub-list for method output_type
+	19, // [19:43] is the sub-list for method input_type
 	19, // [19:19] is the sub-list for extension type_name
 	19, // [19:19] is the sub-list for extension extendee
 	0,  // [0:19] is the sub-list for field type_name
@@ -2427,7 +2695,7 @@ func file_node_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_node_proto_rawDesc), len(file_node_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   38,
+			NumMessages:   42,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

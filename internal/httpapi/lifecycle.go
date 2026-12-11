@@ -13,6 +13,7 @@ func Handler(manager *lifecycle.Manager) http.Handler {
 	registerStats(mux, manager)
 	registerUsers(mux, manager)
 	registerRouting(mux, manager)
+	registerInventory(mux, manager)
 	mux.HandleFunc("POST /v1/start", func(w http.ResponseWriter, r *http.Request) {
 		var req lifecycle.StartRequest
 		if !decodeCommand(w, r, &req) || r.Context().Err() != nil {
@@ -25,6 +26,18 @@ func Handler(manager *lifecycle.Manager) http.Handler {
 			return
 		}
 		reply(w, http.StatusOK, info)
+	})
+	mux.HandleFunc("POST /v1/config/validate", func(w http.ResponseWriter, r *http.Request) {
+		var req lifecycle.StartRequest
+		if !decodeCommand(w, r, &req) || r.Context().Err() != nil {
+			return
+		}
+		if err := manager.ValidateConfig(r.Context(), req); err != nil {
+			failure := apierror.Validation(err)
+			fail(w, failure.HTTP, failure.Reason)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("GET /v1/info", func(w http.ResponseWriter, _ *http.Request) {
 		reply(w, http.StatusOK, manager.Info())
