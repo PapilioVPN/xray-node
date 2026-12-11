@@ -1,0 +1,166 @@
+syntax = "proto3";
+
+package papiliovpn.xray.node.v1;
+
+option go_package = "github.com/PapilioVPN/xray-node/internal/grpcapi/nodev1";
+
+service Node {
+  rpc Info(Empty) returns (Execution);
+  rpc Start(StartRequest) returns (Execution);
+  rpc Stop(Empty) returns (Empty);
+  rpc SyncOne(User) returns (Execution);
+  rpc Replace(Snapshot) returns (Execution);
+  rpc SyncBatch(stream UserChunk) returns (Execution);
+  rpc ListRules(Empty) returns (Rules);
+  rpc Balancer(Tag) returns (BalancerInfo);
+  rpc TestRoute(TestRequest) returns (RouteResult);
+  rpc AddRule(AddRequest) returns (Empty);
+  rpc RemoveRule(Tag) returns (Empty);
+  rpc OverrideBalancer(OverrideRequest) returns (Empty);
+  rpc Runtime(Empty) returns (RuntimeStats);
+  rpc ReadTraffic(TrafficSelection) returns (TrafficStats);
+  rpc ResetTraffic(TrafficSelection) returns (TrafficStats);
+  rpc OnlineCount(Email) returns (OnlineCountResult);
+  rpc OnlineIPs(Email) returns (OnlineIPsResult);
+  rpc Latency(Tag) returns (OutboundLatency);
+  rpc OpenLogs(Empty) returns (stream LogRecord);
+}
+
+message Empty {}
+message Tag { string tag = 1; }
+message Email { string email = 1; }
+message Failure { string reason = 1; uint32 http_status = 2; }
+message Execution {
+  bool started = 1;
+  string core_version = 2;
+  string node_version = 3;
+  string execution_id = 4;
+}
+message StartRequest {
+  string config = 1;
+  // Absent keeps the configuration's native accounts. An empty set is explicit.
+  Users users = 2;
+  map<string, NativeAccounts> initial_accounts = 3;
+  repeated string exclude_inbounds = 4;
+  uint64 keep_alive_seconds = 5;
+}
+message NativeAccounts { repeated bytes json = 1; }
+message Snapshot { Users users = 1; }
+message Users { repeated User users = 1; }
+message UserChunk {
+  uint64 index = 1;
+  bool last = 2;
+  repeated User users = 3;
+}
+message User {
+  string email = 1;
+  repeated string inbounds = 2;
+  Proxies proxies = 3;
+}
+message Proxies {
+  VMess vmess = 1;
+  VLESS vless = 2;
+  Trojan trojan = 3;
+  Shadowsocks shadowsocks = 4;
+  WireGuard wireguard = 5;
+  Hysteria hysteria = 6;
+  MASQUE masque = 7;
+}
+message VMess { string id = 1; }
+message VLESS { string id = 1; string flow = 2; }
+message Trojan { string password = 1; }
+message Shadowsocks { string password = 1; string method = 2; }
+message WireGuard {
+  string public_key = 1;
+  repeated string peer_ips = 2;
+  string pre_shared_key = 3;
+}
+message Hysteria { string auth = 1; }
+message MASQUE { string pass = 1; }
+
+message Rule { string rule_tag = 1; string outbound_tag = 2; }
+message Rules { string execution_id = 1; repeated Rule rules = 2; }
+message BalancerInfo {
+  string execution_id = 1;
+  string override_target = 2;
+  repeated string principle_target = 3;
+}
+message TestRequest {
+  string inbound_tag = 1;
+  string network = 2;
+  string target_ip = 3;
+  string target_domain = 4;
+  uint32 target_port = 5;
+  string protocol = 6;
+  string user = 7;
+  map<string, string> attributes = 8;
+  repeated string field_selectors = 9;
+  bool publish_result = 10;
+}
+message RouteResult {
+  string execution_id = 1;
+  string outbound_tag = 2;
+  repeated string outbound_group_tags = 3;
+  string inbound_tag = 4;
+  string network = 5;
+  string target_domain = 6;
+}
+message AddRequest {
+  // One object from the native Xray routing.rules array.
+  bytes rule = 1;
+  bool should_reset = 2;
+}
+message OverrideRequest { string balancer_tag = 1; string target = 2; }
+
+message RuntimeStats {
+  string execution_id = 1;
+  uint32 goroutines = 2;
+  uint32 gc = 3;
+  uint64 alloc = 4;
+  uint64 total_alloc = 5;
+  uint64 sys = 6;
+  uint64 mallocs = 7;
+  uint64 frees = 8;
+  uint64 live_objects = 9;
+  uint64 pause_ns = 10;
+  uint32 uptime = 11;
+}
+message TrafficSelection {
+  string scope = 1;
+  // Absent selects all counters in the scope, not the empty tag.
+  optional string name = 2;
+}
+message Counter {
+  string name = 1;
+  string link = 2;
+  string type = 3;
+  int64 value = 4;
+}
+message TrafficStats {
+  string execution_id = 1;
+  repeated Counter stats = 2;
+}
+message OnlineCountResult {
+  string execution_id = 1;
+  string name = 2;
+  int64 value = 3;
+}
+message OnlineIPsResult {
+  string execution_id = 1;
+  string name = 2;
+  map<string, int64> ips = 3;
+}
+message LatencyEntry {
+  string name = 1;
+  bool alive = 2;
+  int64 delay = 3;
+  string link = 4;
+  int64 last_seen_time = 5;
+  int64 last_try_time = 6;
+  string source = 7;
+}
+message OutboundLatency {
+  string execution_id = 1;
+  repeated LatencyEntry latencies = 2;
+}
+message LogRecord { uint64 sequence = 1; string detail = 2; }
